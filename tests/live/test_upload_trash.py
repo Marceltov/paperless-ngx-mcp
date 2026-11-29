@@ -1,6 +1,8 @@
 """Upload a document, then follow it through the trash and the task list."""
 
-from tests.live._client import client, payload, rows, run_async, upload_text
+import base64
+
+from tests.live._client import client, done, payload, rows, run_async, upload_text
 
 
 def test_upload_delete_restore_and_empty_trash():
@@ -12,7 +14,7 @@ def test_upload_delete_restore_and_empty_trash():
 
             # Single delete and bulk delete both move documents to the trash.
             await c.call_tool("documents_destroy", {"id": first})
-            await c.call_tool("documents_delete", {"documents": [second]})
+            await done(c, await c.call_tool("documents_delete", {"documents": [second]}))
             trashed = {row["id"] for row in rows(await c.call_tool("trash_list"))}
             assert {first, second} <= trashed
 
@@ -20,10 +22,25 @@ def test_upload_delete_restore_and_empty_trash():
             assert payload(await c.call_tool("documents_retrieve", {"id": first}))["id"] == first
 
             await c.call_tool("documents_destroy", {"id": first})
-            await c.call_tool("trash_create", {"action": "empty", "documents": [first, second]})
+            await done(c, await c.call_tool("trash_create", {"action": "empty", "documents": [first, second]}))
             return {row["id"] for row in rows(await c.call_tool("trash_list"))}
 
     assert run_async(go()) == set()
+
+
+def test_a_new_version_of_a_document():
+    async def go():
+        async with client() as c:
+            document = await upload_text(c, "itest versions", "first version, quokka")
+            await done(c, await c.call_tool("documents_update_version", {
+                "id": document, "filename": "v2.txt", "version_label": "second",
+                "content_base64": base64.b64encode(b"second version, numbat").decode()}))
+            read = payload(await c.call_tool("documents_retrieve", {"id": document}))
+            await c.call_tool("documents_destroy", {"id": document})
+            await done(c, await c.call_tool("trash_create", {"action": "empty", "documents": [document]}))
+            return read
+
+    assert "numbat" in run_async(go())["content"]
 
 
 def test_tasks_report_the_consumption():

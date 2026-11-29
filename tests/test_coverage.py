@@ -2,12 +2,10 @@
 
 import asyncio
 import re
+import tempfile
 from pathlib import Path
 
-import httpx2
-
-import server
-from tests._fake import build
+from tests import kit
 
 _LIVE_DIR = Path(__file__).resolve().parent / "live"
 
@@ -29,9 +27,9 @@ _UNTESTED = {
 }
 
 
-def _default_tool_names() -> set[str]:
-    mcp = build(lambda request: httpx2.Response(404))
-    return {t.name for t in asyncio.run(mcp.list_tools())}
+def _default_tool_names(toolsets: str = "") -> set[str]:
+    with tempfile.TemporaryDirectory() as d:
+        return set(asyncio.run(kit.tools(kit.app(Path(d), toolsets=toolsets))))
 
 
 def _live_sources() -> str:
@@ -43,8 +41,7 @@ def _live_sources() -> str:
     return "\n".join(lines)
 
 
-def test_all_default_tools_have_a_live_test(monkeypatch):
-    monkeypatch.delenv(server.TOOLSETS_ENV, raising=False)
+def test_all_default_tools_have_a_live_test():
     # Tool names as string literals anywhere in the live tests: several tests
     # call tools through a parametrized table rather than a literal call site.
     exercised = set(re.findall(r'["\']([a-z_]+)["\']', _live_sources()))
@@ -52,14 +49,12 @@ def test_all_default_tools_have_a_live_test(monkeypatch):
     assert not uncovered, f"tools with no live test: {uncovered}"
 
 
-def test_untested_list_holds_only_real_untested_tools(monkeypatch):
-    monkeypatch.delenv(server.TOOLSETS_ENV, raising=False)
+def test_untested_list_holds_only_real_untested_tools():
     names = _default_tool_names()
     assert not sorted(_UNTESTED - names), "stale names in _UNTESTED"
 
 
-def test_no_unknown_tool_names_called(monkeypatch):
-    monkeypatch.setenv(server.TOOLSETS_ENV, "all")
+def test_no_unknown_tool_names_called():
     called = set(re.findall(r'(?:call_tool|call)\(\s*["\']([a-z_]+)["\']', _live_sources()))
     unknown = sorted(called - _default_tool_names())
     assert not unknown, f"tests call unknown tool names: {unknown}"

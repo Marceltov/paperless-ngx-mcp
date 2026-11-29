@@ -1,6 +1,7 @@
 """Shared helpers for the live integration tests (see conftest.py for the skip)."""
 
 import asyncio
+import base64
 import json
 import time
 
@@ -51,7 +52,7 @@ def token() -> str:
 
 
 def client() -> Client:
-    return Client(StreamableHttpTransport(MCP_URL, headers={"Authorization": token()}))
+    return Client(StreamableHttpTransport(MCP_URL, headers={"Authorization": f"Bearer {token()}"}))
 
 
 def run_async(coro):
@@ -98,7 +99,7 @@ async def upload_text(c, title: str, text: str) -> int:
     the new document's ID."""
     await c.call_tool(
         "documents_post_document_create",
-        {"filename": f"{title}.txt", "content": text, "title": title},
+        {"filename": f"{title}.txt", "content_base64": base64.b64encode(text.encode()).decode(), "title": title},
     )
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
@@ -107,3 +108,20 @@ async def upload_text(c, title: str, text: str) -> int:
             return found[0]["id"]
         await asyncio.sleep(1)
     raise AssertionError(f"uploaded document {title!r} was not consumed in time")
+
+
+async def done(c, result) -> dict | None:
+    """Wait for the background task a tool's answer names (`task_id`, or the bare UUID), as the guides say to.
+    Paperless before 3.5 ran bulk operations at once and names none."""
+    answer = payload(result)
+    task_id = answer.get("task_id") if isinstance(answer, dict) else answer
+    if not isinstance(task_id, str):
+        return None
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        for task in rows(await c.call_tool("tasks_list", {"task_id": task_id})):
+            if task["status"].lower() in ("success", "failure", "revoked"):
+                assert task["status"].lower() == "success", task
+                return task
+        await asyncio.sleep(0.5)
+    raise AssertionError(f"task {task_id} did not finish in time")

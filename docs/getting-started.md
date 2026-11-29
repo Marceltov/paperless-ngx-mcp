@@ -67,7 +67,7 @@ Copy your API token from Paperless (*My Profile → API Auth Token*; click the r
 ```bash
 claude mcp add paperless-ngx --scope user --transport http \
   https://paperless-ngx-mcp.example.com/mcp \
-  --header "Authorization: YOUR_PAPERLESS_API_TOKEN"
+  --header "Authorization: Bearer YOUR_PAPERLESS_API_TOKEN"
 ```
 
 Your client now has the Paperless tools. Ask it to search your documents to try it out.

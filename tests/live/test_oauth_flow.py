@@ -87,7 +87,7 @@ def test_wrong_password_shows_paperless_reason_and_keeps_the_login_open():
         pending = httpx.URL(r.headers["location"]).params["id"]
         form = {"id": pending, "username": USERNAME}
         bad = http.post("/login", data={**form, "password": "wrong"})
-        assert bad.status_code == 401 and "Paperless rejected the login" in bad.text
+        assert bad.status_code == 401 and "Paperless-ngx: " in bad.text
         assert http.post("/login", data={**form, "password": PASSWORD}).status_code == 302
 
 

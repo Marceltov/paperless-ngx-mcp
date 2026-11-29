@@ -22,7 +22,7 @@ The API token is the credential: pass it in the `Authorization` header. Point th
     ```bash
     claude mcp add paperless-ngx --scope user --transport http \
       https://paperless-ngx-mcp.example.com/mcp \
-      --header "Authorization: YOUR_PAPERLESS_API_TOKEN"
+      --header "Authorization: Bearer YOUR_PAPERLESS_API_TOKEN"
     ```
 
 === "On a trusted local network"
@@ -30,7 +30,7 @@ The API token is the credential: pass it in the `Authorization` header. Point th
     ```bash
     claude mcp add paperless-ngx --scope user --transport http \
       http://192.168.1.50:8081/mcp \
-      --header "Authorization: YOUR_PAPERLESS_API_TOKEN"
+      --header "Authorization: Bearer YOUR_PAPERLESS_API_TOKEN"
     ```
 
 === "`.mcp.json`"

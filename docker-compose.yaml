@@ -1,7 +1,7 @@
 # Development stack: a throwaway Paperless-ngx seeded with sample documents,
 # plus the MCP server built from local source.
 #
-#   docker compose up -d --build     # rebuild after any change under app/
+#   docker compose up -d --build     # rebuild after any change under config/
 #   docker compose down -v           # throw the instance away (resets the seed)
 #
 # Paperless: http://localhost:9190  (admin / paperless-mcp)
@@ -53,7 +53,7 @@ services:
   # document types, tags, a custom field and the files in dev/seed/documents/),
   # then exits. Does nothing when the instance already holds documents.
   seed:
-    build: .
+    build: {context: ., args: {SESAMCP: "${SESAMCP:-ghcr.io/marceltov/sesamcp:0.2.0}"}}
     restart: "no"
     depends_on:
       paperless:
@@ -62,12 +62,12 @@ services:
       PAPERLESS_URL: http://paperless:8000
     volumes:
       - ./dev/seed:/seed:ro
-    command: ["python", "/seed/seed.py"]
+    entrypoint: ["python", "/seed/seed.py"]
 
   paperless-ngx-mcp:
     # Build the image from the local source for development. Swap for
     # `image: ghcr.io/marceltov/paperless-ngx-mcp:latest` to use the published one.
-    build: .
+    build: {context: ., args: {SESAMCP: "${SESAMCP:-ghcr.io/marceltov/sesamcp:0.2.0}"}}
     restart: unless-stopped
     # Starting after the seed means a healthy MCP is a seeded Paperless, which
     # is all run-tests.sh has to wait for.

@@ -55,7 +55,7 @@ Then copy your API token from Paperless (*My Profile → API Auth Token*) and co
 docker compose up -d paperless-ngx-mcp
 claude mcp add paperless-ngx --scope user --transport http \
   https://paperless-ngx-mcp.example.com/mcp \
-  --header "Authorization: YOUR_PAPERLESS_API_TOKEN"
+  --header "Authorization: Bearer YOUR_PAPERLESS_API_TOKEN"
 ```
 
 To log in with your Paperless username and password instead, set `MCP_BASE_URL` and

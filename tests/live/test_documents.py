@@ -1,6 +1,6 @@
 """Reading, searching and editing the seeded documents."""
 
-from tests.live._client import call, client, find_document, payload, rows, run_async
+from tests.live._client import call, client, done, find_document, payload, rows, run_async
 
 INVOICE = "ACME invoice AC-2026-0317"
 
@@ -105,10 +105,8 @@ def test_document_details():
 def test_download_and_preview_return_the_file():
     document_id = _invoice_id()
     for tool in ("documents_download_retrieve", "documents_preview_retrieve"):
-        resource = run_async(call(tool, {"id": document_id})).content[0].resource
-        # The seeded files are text, which FastMCP embeds as text, not base64.
-        assert resource.mime_type == "text/plain"
-        assert "INVOICE No. AC-2026-0317" in resource.text
+        # The seeded files are text, which comes back as text; anything else is an embedded file.
+        assert "INVOICE No. AC-2026-0317" in run_async(call(tool, {"id": document_id})).content[0].text
 
 
 def test_thumbnail_is_an_image():
@@ -122,9 +120,9 @@ def test_bulk_edit_adds_and_removes_a_tag():
             document_id = (await find_document(c, INVOICE))["id"]
             tag = payload(await c.call_tool("tags_create", {"name": "itest bulk tag"}))["id"]
             try:
-                await c.call_tool("bulk_edit", {
+                await done(c, await c.call_tool("bulk_edit", {
                     "documents": [document_id], "method": "add_tag", "parameters": {"tag": tag},
-                })
+                }))
                 tagged = payload(await c.call_tool("documents_retrieve", {"id": document_id}))
                 selection = payload(await c.call_tool(
                     "documents_selection_data_create", {"documents": [document_id]}

@@ -126,11 +126,11 @@ jobs:
               environment:
                 # Service name and port of Paperless-ngx on the same compose network.
                 PAPERLESS_URL: http://webserver:8000
-                # Optional — enables OAuth login for remote/app clients:
-                # MCP_BASE_URL: https://paperless-ngx-mcp.example
-                # MCP_OAUTH_SECRET: <long random string>
-              # volumes:
-              #   - mcp-oauth:/data   # keeps OAuth logins across restarts
+                # The public HTTPS address clients reach this server at:
+                MCP_BASE_URL: https://paperless-ngx-mcp.example
+                MCP_OAUTH_SECRET: <long random string>
+              volumes:
+                - mcp-oauth:/data   # keeps OAuth logins across restarts
               ports:
                 - "8081:8081"
           ```
@@ -149,7 +149,7 @@ jobs:
           # With an API token (Paperless-ngx: My Profile → API Auth Token)
           claude mcp add paperless-ngx --scope user --transport http \
             https://paperless-ngx-mcp.example/mcp \
-            --header "Authorization: YOUR_PAPERLESS_API_TOKEN"
+            --header "Authorization: Bearer YOUR_PAPERLESS_API_TOKEN"
 
           # With OAuth enabled: URL only, log in once in the browser
           claude mcp add paperless-ngx --scope user --transport http \

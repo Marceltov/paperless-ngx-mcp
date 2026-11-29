@@ -1,13 +1,13 @@
 # Contributing
 
-Everything runs in Docker; `uv` is used for the Python side (`app/`). There are two development stacks.
+Everything runs in Docker; `uv` runs the tests. There are two development stacks.
 
 ## The seeded dev stack
 
 A throwaway Paperless-ngx with sample data, plus the MCP server built from local source. Use it for anything that writes.
 
 ```bash
-docker compose up -d --build     # rebuild after any change under app/
+docker compose up -d --build     # rebuild after any change under config/
 curl http://localhost:9191/health   # -> ok
 ```
 
@@ -52,10 +52,10 @@ The MCP endpoint is `http://localhost:9192/mcp`. On startup it downloads the Ope
 A read-only smoke test calls the listing and reading tools through that stack and prints one line each:
 
 ```bash
-cd app && uv run --env-file ../.env.live python ../dev/live-smoke.py
+uv run --env-file .env.live python dev/live-smoke.py
 ```
 
-Tools called through the live stack change real documents. The test suite never targets it: the live tests are pinned to `localhost:9190` / `localhost:9191` and ignore the environment (`app/tests/test_live_target.py` guards this).
+Tools called through the live stack change real documents. The test suite never targets it: the live tests are pinned to `localhost:9190` / `localhost:9191` and ignore the environment (`tests/test_live_target.py` guards this).
 
 ## Tests
 
@@ -71,23 +71,23 @@ KEEP_STACK=1 ./run-tests.sh      # leave the stack running afterwards
 Against a stack that is already up:
 
 ```bash
-cd app && uv run pytest
-cd app && uv run pytest -k test_strip_scheme   # single test
+uv run pytest
+uv run pytest -k test_behaviour_hints   # single test
 ```
 
-Two kinds of tests live under `app/tests/`:
+Two kinds of tests live under `tests/`:
 
-- **Unit tests** (`test_*.py`) drive `server.py` with an httpx mock transport standing in for Paperless, and the bundled spec. No network.
+- **Unit tests** (`test_*.py`) drive the app production serves with a mock transport standing in for Paperless, and the bundled spec. No network.
 - **Live tests** (`live/`) drive the real MCP server over HTTP against the dev stack. They skip themselves when `http://localhost:9191/health` doesn't answer. They create and delete objects but clean up after themselves; uploaded documents are emptied from the trash.
 
 `test_coverage.py` is a guard: every tool in the default toolsets needs a live test, except the ones listed there with a reason (they need an AI backend, an SMTP server, or PDFs).
 
 ## The bundled spec
 
-`app/paperless-api.openapi.json` is the fallback for when the download at startup fails, and what the unit tests run against. Refresh it from any current Paperless, for example the dev stack:
+`config/paperless-api.openapi.json` is the fallback for when the download at startup fails, and what the unit tests run against. Refresh it from any current Paperless, for example the dev stack:
 
 ```bash
-curl -s 'http://localhost:9190/api/schema/?format=json' -o app/paperless-api.openapi.json
+curl -s 'http://localhost:9190/api/schema/?format=json' -o config/paperless-api.openapi.json
 ```
 
 Then run the tests: tool names and counts in the unit tests and the docs follow the spec.
