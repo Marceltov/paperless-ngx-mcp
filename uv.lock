@@ -749,7 +749,7 @@ dev = [
     { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
-    { name = "sesamcp", git = "https://github.com/Marceltov/sesamcp?rev=8a5df1a" },
+    { name = "sesamcp", git = "https://github.com/Marceltov/sesamcp?subdirectory=python&rev=705fcce92e572466979a821b99cb3fe764a04929" },
 ]
 
 [[package]]
@@ -1266,8 +1266,8 @@ wheels = [
 
 [[package]]
 name = "sesamcp"
-version = "0.1.3"
-source = { git = "https://github.com/Marceltov/sesamcp?rev=8a5df1a#8a5df1a346b424036cf9da0dfb1fbe4b3ee6f5b1" }
+version = "0.2.0"
+source = { git = "https://github.com/Marceltov/sesamcp?subdirectory=python&rev=705fcce92e572466979a821b99cb3fe764a04929#705fcce92e572466979a821b99cb3fe764a04929" }
 dependencies = [
     { name = "argon2-cffi" },
     { name = "fastmcp" },

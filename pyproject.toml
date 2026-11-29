@@ -11,7 +11,7 @@ dev = ["sesamcp", "pytest", "pytest-asyncio", "httpx"]
 package = false
 
 [tool.uv.sources]
-sesamcp = { git = "https://github.com/Marceltov/sesamcp", rev = "8a5df1a" }
+sesamcp = { git = "https://github.com/Marceltov/sesamcp", rev = "705fcce92e572466979a821b99cb3fe764a04929", subdirectory = "python" }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
