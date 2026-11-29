@@ -100,7 +100,7 @@ sequenceDiagram
 
 ## OAuth
 
-A one-time browser login fetches the user's API token. After that, the client only holds opaque OAuth tokens that map to it. The OAuth machinery (discovery, registration, login page, token store) comes from the shared [mcp-login-oauth](https://github.com/Marceltov/mcp-login-oauth) library; this server supplies the login fields and the Paperless check.
+A one-time browser login fetches the user's API token. After that, the client only holds opaque OAuth tokens that map to it. The OAuth machinery (discovery, registration, login page, token store) comes from [Sesamcp](https://github.com/Marceltov/sesamcp), as do the spec download, the toolset selection and the server frame; this server supplies the login fields and the Paperless check.
 
 ```mermaid
 sequenceDiagram

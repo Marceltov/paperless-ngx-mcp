@@ -11,15 +11,20 @@ MINI = {"openapi": "3.0.3", "info": {"version": "9.9.9 (42)"}, "paths": {"/api/t
 
 
 def _serve(monkeypatch, responder):
-    """Replace httpx2.get (what download_spec uses) and record the calls."""
+    """Route sesamcp's spec download (what download_spec uses) through `responder` and record
+    the calls as (URL without query, query params)."""
     calls = []
 
-    def fake_get(url, **kw):
-        calls.append((url, kw))
-        return responder(len(calls), httpx2.Request("GET", url))
+    def handler(request):
+        calls.append((str(request.url.copy_with(query=None)), dict(request.url.params)))
+        result = responder(len(calls), request)
+        if isinstance(result, Exception):
+            raise result
+        return result
 
-    monkeypatch.setattr(server.httpx2, "get", fake_get)
-    monkeypatch.setattr(server.time, "sleep", lambda _s: None)
+    real = server._resolve_spec
+    monkeypatch.setattr(server, "_resolve_spec", lambda source, transport=None, sleep=None:
+                        real(source, transport=httpx2.MockTransport(handler), sleep=lambda _s: None))
     return calls
 
 
@@ -40,7 +45,7 @@ def test_spec_is_downloaded_from_the_paperless_instance(monkeypatch):
     spec, source = server.resolve_spec()
     assert spec == MINI
     assert source == "https://paperless.example/api/schema/"
-    assert calls[0][0] == source and calls[0][1]["params"] == {"format": "json"}
+    assert calls[0][0] == source and calls[0][1] == {"format": "json"}
 
 
 def test_download_retries_while_paperless_boots(monkeypatch):

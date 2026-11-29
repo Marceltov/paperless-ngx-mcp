@@ -45,7 +45,7 @@ def test_token_is_forwarded_with_the_token_scheme(header):
 
 @pytest.mark.parametrize("header", [None, "", "Bearer "])
 def test_missing_token_raises(header):
-    with pytest.raises(RuntimeError, match="No client Authorization"):
+    with pytest.raises(RuntimeError, match="not signed in"):
         _send(header)
 
 

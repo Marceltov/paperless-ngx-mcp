@@ -1,4 +1,4 @@
-"""OAuth through mcp-login-oauth against a fake Paperless. The library's own
+"""OAuth through Sesamcp's sign-in against a fake Paperless. The library's own
 tests cover the OAuth machinery; these cover how this server plugs into it: the
 username/password/two-factor login, the pasted API token for single-sign-on
 accounts, a revoke that never touches Paperless, and both mode."""

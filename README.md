@@ -70,4 +70,4 @@ For local development there's a ready-to-run stack: a throwaway Paperless-ngx se
 
 Copyright © 2026 Marcel Bruckner.
 
-Licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, modify, and redistribute it, but any modified version — **including one you run as a network service** — must be released under the same license with its source made available to its users, and the original copyright notice preserved. See [LICENSE](LICENSE) for the full terms.
+Licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, modify, and redistribute it, but any modified version — **including one you run as a network service** — must be released under the same license with its source made available to its users, and the original copyright notice preserved. See [LICENSE](LICENSE) for the full terms. It runs on [Sesamcp](https://github.com/Marceltov/sesamcp) (AGPL-3.0, with a commercial licence beside it).

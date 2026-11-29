@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0005 (the library; the decision to share it stands)
 date: 2026-10-26
 decision-makers: Marcel Bruckner
 ---

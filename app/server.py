@@ -14,40 +14,36 @@
 #
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <https://www.gnu.org/licenses/>.
+#
+# Runs on Sesamcp (https://github.com/Marceltov/sesamcp): the spec download, the toolset selection,
+# the person's token on every call, the token gate, the sign-in and the server frame come from there.
+# This module keeps what is Paperless's: its spec quirks, descriptions, file tools, the bulk-task
+# wait and the login that trades a password for the person's API token.
 
 import asyncio
 import base64
 import binascii
-import json
 import os
 import re
 import sys
 import time
-import traceback
-from contextvars import ContextVar
 from pathlib import Path
 
 import httpx2
-import uvicorn
-import yaml
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
-from fastmcp.server.dependencies import get_access_token
 from fastmcp.server.providers.openapi import OpenAPITool
 from fastmcp.utilities.types import File, Image
 from key_value.aio.protocols import AsyncKeyValue
-from mcp.server.auth.routes import validate_issuer_url
 from mcp.types import ToolAnnotations
-from mcp_login_oauth import (
-    BearerPrefixMiddleware,
-    LoginField,
-    LoginOAuthProvider,
-    LoginRejected,
-    build_store,
-)
-from pydantic import AnyHttpUrl
-from starlette.requests import Request
-from starlette.responses import PlainTextResponse
+from sesamcp import server as frame
+from sesamcp.signin import BearerPrefixMiddleware, LoginField, LoginOAuthProvider, LoginRejected, build_store
+from sesamcp.tools.auth import GrantAuth, TokenCaptureMiddleware, _incoming_auth, strip_scheme  # noqa: F401
+from sesamcp.tools.select import resolve_toolsets as _resolve_toolsets
+from sesamcp.tools.select import select_operations as _select_operations
+from sesamcp.tools.select import toolset_of as _toolset_of
+from sesamcp.tools.spec import SpecError, SpecSource, load_spec, parse_spec  # noqa: F401
+from sesamcp.tools.spec import resolve_spec as _resolve_spec
 
 # A snapshot of the Paperless-ngx OpenAPI spec ships alongside this server
 # (baked into the image). It is only the fallback: at startup the spec is
@@ -125,42 +121,19 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 # OAuth (see build_oauth_provider). Issued codes/tokens carry this prefix so a
 # stale one is recognizably ours and is never mistaken for a Paperless API token.
 OAUTH_TOKEN_PREFIX = "pmcp_"
-# v2: the mcp-login-oauth record shape. Entries under the old salt no longer
+# v2: the record shape of Sesamcp's sign-in (formerly mcp-login-oauth). Entries under the old salt no longer
 # decrypt, so they read as misses and their clients simply log in again.
 OAUTH_STORE_SALT = "paperless-ngx-mcp-oauth-v2"
 
-# Per-request holder for the incoming client Authorization header. Populated by
-# TokenCaptureMiddleware and read by PaperlessTokenAuth when calling Paperless.
-_incoming_auth: ContextVar[str | None] = ContextVar("incoming_auth", default=None)
+
+def headers_for(grant: dict) -> dict[str, str]:
+    """Paperless expects `Authorization: Token <token>`, whatever prefix the client used."""
+    return {"Authorization": f"Token {strip_scheme(grant['paperless_token'])}"}
 
 
-def strip_scheme(value: str) -> str:
-    """The bare token from an Authorization value: clients may send it raw, or
-    with a `Bearer ` or `Token ` prefix."""
-    scheme, _, rest = value.strip().partition(" ")
-    return rest.strip() if scheme.lower() in ("bearer", "token") else value.strip()
-
-
-class PaperlessTokenAuth(httpx2.Auth):
-    """Forward the client's Paperless API token to Paperless.
-
-    With OAuth (see build_oauth_provider), FastMCP's request-scoped access
-    token carries the API token in its grant (`claims["grant"]["paperless_token"]`).
-    Otherwise the token is the raw client header in the `_incoming_auth` contextvar (set by
-    TokenCaptureMiddleware). Paperless expects `Authorization: Token <token>`,
-    so whatever prefix the client used is replaced with that.
-    """
-
-    def auth_flow(self, request: httpx2.Request):
-        access = get_access_token()
-        raw = access.claims["grant"]["paperless_token"] if access else _incoming_auth.get()
-        token = strip_scheme(raw) if raw else ""
-        if not token:
-            raise RuntimeError(
-                "No client Authorization header available for the Paperless call."
-            )
-        request.headers["Authorization"] = f"Token {token}"
-        yield request
+def PaperlessTokenAuth() -> GrantAuth:  # noqa: N802 — the name the tests use
+    """Every call to Paperless carries the signed-in person's token (sesamcp's GrantAuth)."""
+    return GrantAuth(headers_for, static_variable="paperless_token")
 
 
 # Paperless 3.5 queues every bulk operation and answers {"result": "OK",
@@ -224,50 +197,6 @@ async def _finished_task(client: httpx2.AsyncClient, task_id: str) -> dict | Non
         await asyncio.sleep(TASK_POLL_SECONDS)
 
 
-class TokenCaptureMiddleware:
-    """Pure-ASGI middleware that requires a client Authorization header on the
-    MCP endpoint and stashes it for the outgoing Paperless call.
-
-    The token IS the auth: a request without one is rejected with 401 before it
-    reaches FastMCP; validity is enforced by Paperless on the actual API call.
-    The health check is always allowed. Implemented at the ASGI layer (not
-    BaseHTTPMiddleware) so it does not buffer the streamable-HTTP response.
-    """
-
-    def __init__(self, app) -> None:
-        self.app = app
-
-    async def __call__(self, scope, receive, send):
-        if scope["type"] != "http":
-            # Forward lifespan / websocket scopes untouched.
-            await self.app(scope, receive, send)
-            return
-        if scope.get("path") == HEALTH_PATH:
-            await self.app(scope, receive, send)
-            return
-        headers = dict(scope.get("headers") or [])
-        authorization = headers.get(b"authorization", b"").decode()
-        if not authorization:
-            await send({
-                "type": "http.response.start",
-                "status": 401,
-                "headers": [
-                    (b"content-type", b"application/json"),
-                    (b"www-authenticate", b"Bearer"),
-                ],
-            })
-            await send({
-                "type": "http.response.body",
-                "body": b'{"error":"missing Authorization header"}',
-            })
-            return
-        token = _incoming_auth.set(authorization)
-        try:
-            await self.app(scope, receive, send)
-        finally:
-            _incoming_auth.reset(token)
-
-
 def _rejection(response: httpx2.Response) -> str:
     """Paperless's own reason for refusing a login, when it gives one: wrong
     credentials or a missing two-factor code (`non_field_errors`), or its login
@@ -287,77 +216,34 @@ def server_url() -> str:
     return os.environ.get(SERVER_ENV, DEFAULT_SERVER_URL).strip().rstrip("/")
 
 
-def parse_spec(text: str, origin: str) -> dict:
-    """Parse an OpenAPI document. Paperless serves YAML by default and JSON on
-    request; YAML is a superset of JSON, so one fallback covers both."""
-    if not text.strip():
-        raise RuntimeError(f"OpenAPI spec from {origin} is empty.")
-    try:
-        spec = json.loads(text)
-    except ValueError:
-        spec = yaml.safe_load(text)
-    if not isinstance(spec, dict) or not isinstance(spec.get("paths"), dict):
-        raise RuntimeError(f"OpenAPI spec from {origin} is not a valid OpenAPI document.")
+def download_spec(url: str, wait: float, transport=None) -> dict:
+    """The spec from a running Paperless (sesamcp's download: 5xx and connection errors are retried for
+    `wait` seconds, anything else fails at once). /api/schema/view/ is the Swagger UI: the schema itself
+    is /api/schema/, as JSON with ?format=json."""
+    url = re.sub(r"/view/?$", "/", url)
+    spec, _ = _resolve_spec(SpecSource(url=f"{url}{'&' if '?' in url else '?'}format=json", wait=wait),
+                            transport=transport, sleep=time.sleep)
     return spec
 
 
-def load_spec(spec_path: Path) -> dict:
-    """Parse an on-disk OpenAPI spec (the bundled snapshot, or an override)."""
-    if not spec_path.exists():
-        raise RuntimeError(f"OpenAPI spec not found at {spec_path}.")
-    return parse_spec(spec_path.read_text(), str(spec_path))
-
-
-def download_spec(url: str, wait: float) -> dict:
-    """Download the OpenAPI spec from a running Paperless.
-
-    Paperless takes a while to boot, and in a compose file both containers
-    start together, so connection errors and 5xx answers are retried for up to
-    `wait` seconds. Any other answer (the schema endpoint needing a login,
-    a wrong URL) won't fix itself and fails at once.
-    """
-    # The schema lives at /api/schema/; /api/schema/view/ is its Swagger UI.
-    url = re.sub(r"/view/?$", "/", url)
-    deadline = time.monotonic() + wait
-    while True:
-        try:
-            response = httpx2.get(
-                url, params={"format": "json"}, timeout=30, follow_redirects=True
-            )
-            if response.status_code < 500:
-                response.raise_for_status()
-                return parse_spec(response.text, url)
-            problem = f"HTTP {response.status_code}"
-        except httpx2.HTTPStatusError as e:
-            raise RuntimeError(f"{url} answered HTTP {e.response.status_code}.") from e
-        except httpx2.HTTPError as e:
-            problem = str(e) or e.__class__.__name__
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f"{url} not reachable after {wait:g}s ({problem}).")
-        time.sleep(2)
-
-
-def resolve_spec() -> tuple[dict, str]:
+def resolve_spec(transport=None) -> tuple[dict, str]:
     """The OpenAPI spec the tools are generated from, and where it came from.
 
-    Default: download it from the Paperless instance, so the tools match the
-    version that is running, and fall back to the bundled snapshot if that
-    fails. PAPERLESS_API_SPEC pins it to a file or URL instead, with no
-    fallback: an explicit choice that doesn't work is an error.
-    """
+    Default: download it from the Paperless instance, so the tools match the version that is running,
+    and fall back to the bundled snapshot if that fails. PAPERLESS_API_SPEC pins it to a file or URL
+    instead, with no fallback: an explicit choice that doesn't work is an error."""
     wait = float(os.environ.get(SPEC_WAIT_ENV, DEFAULT_SPEC_WAIT))
     override = os.environ.get(SPEC_ENV, "").strip()
     if override:
         if override.startswith(("http://", "https://")):
-            return download_spec(override, wait), override
+            return download_spec(override, wait, transport), override
         return load_spec(Path(override)), override
     url = server_url() + SCHEMA_PATH
     try:
-        return download_spec(url, wait), url
-    except RuntimeError as e:
+        return download_spec(url, wait, transport), url
+    except SpecError as e:
         print(f"Could not download the OpenAPI spec: {e} Falling back to the "
-              f"bundled snapshot, which may not match your Paperless version.",
-              file=sys.stderr)
+              f"bundled snapshot, which may not match your Paperless version.", file=sys.stderr)
         return load_spec(BUNDLED_SPEC), f"{BUNDLED_SPEC.name} (bundled)"
 
 
@@ -382,25 +268,12 @@ def paperless_headers(version: str | None) -> dict[str, str]:
 
 def toolset_of(path: str) -> str:
     """`/api/documents/{id}/notes/` -> `documents`."""
-    parts = path.strip("/").split("/")
-    return parts[1] if len(parts) > 1 and parts[0] == "api" else parts[0]
+    return _toolset_of(path, prefix="/api/")
 
 
 def resolve_toolsets() -> set[str] | None:
-    """The enabled toolsets from MCP_TOOLSETS; None means all of them.
-
-    `default` stands for DEFAULT_TOOLSETS, so `default,mail_rules` adds to the
-    defaults instead of replacing them.
-    """
-    raw = os.environ.get(TOOLSETS_ENV, "").strip().lower()
-    if not raw:
-        return set(DEFAULT_TOOLSETS)
-    names = {n.strip() for n in raw.split(",") if n.strip()}
-    if "all" in names:
-        return None
-    if "default" in names:
-        names = (names - {"default"}) | set(DEFAULT_TOOLSETS)
-    return names
+    """MCP_TOOLSETS: `default`, `all`, or a list (`default,mail_rules` adds to the defaults)."""
+    return _resolve_toolsets(DEFAULT_TOOLSETS, os.environ.get(TOOLSETS_ENV, ""))
 
 
 def normalize_operation(method: str, op: dict) -> dict:
@@ -445,40 +318,9 @@ def normalize_operation(method: str, op: dict) -> dict:
 
 
 def select_operations(spec: dict, toolsets: set[str] | None) -> dict:
-    """Trim the spec to the operations that become generated tools.
-
-    Dropped, in order: everything in NEVER_EXPOSED; the operations replaced by
-    hand-written tools; toolsets that aren't enabled; and PUT wherever the same
-    path has PATCH -- a full replace needs every field re-sent, so the partial
-    update does the same job with half the tools and no accidental resets.
-    What remains goes through normalize_operation.
-    """
-    paths = {}
-    for path, item in spec["paths"].items():
-        if path.startswith(NEVER_EXPOSED) or path in REPLACED_PATHS:
-            continue
-        if toolsets is not None and toolset_of(path) not in toolsets:
-            continue
-        kept = {
-            method: normalize_operation(method, op) if _is_operation(op) else op
-            for method, op in item.items()
-            if not (method == "put" and "patch" in item)
-        }
-        if any(_is_operation(op) for op in kept.values()):
-            paths[path] = kept
-    return {**spec, "paths": paths}
-
-
-def _is_operation(value) -> bool:
-    return isinstance(value, dict) and "operationId" in value
-
-
-def register_health(mcp: FastMCP) -> None:
-    """Add an unauthenticated health endpoint for container healthchecks."""
-
-    @mcp.custom_route(HEALTH_PATH, methods=["GET"])
-    async def health(_request: Request):
-        return PlainTextResponse("ok")
+    """The spec trimmed to the generated tools (sesamcp.tools.select), then normalize_operation."""
+    return _select_operations(spec, toolsets=toolsets, never_exposed=NEVER_EXPOSED, replaced=REPLACED_PATHS,
+                              normalize=normalize_operation, prefix="/api/")
 
 
 # Server-level guidance, sent to every client at initialize.
@@ -888,50 +730,6 @@ def register_upload_tool(mcp: FastMCP, client: httpx2.AsyncClient) -> None:
         return f"Queued for consumption; task {response.json()}."
 
 
-def resolve_auth_mode() -> str:
-    """Pick token / oauth / both from the environment.
-
-    Unset MCP_AUTH_MODE means `both` when OAuth is configured, else `token` with
-    a warning -- so a deployment without the OAuth variables just works.
-    An explicit oauth/both without its config is an error (-> startup_error).
-    """
-    mode = os.environ.get(AUTH_MODE_ENV, "").strip().lower()
-    missing = [
-        v for v in (BASE_URL_ENV, OAUTH_SECRET_ENV) if not os.environ.get(v, "").strip()
-    ]
-    if not mode:
-        if missing:
-            print(f"OAuth disabled: {' and '.join(missing)} not set; accepting raw "
-                  f"Paperless API tokens only.", file=sys.stderr)
-            return "token"
-        return "both"
-    if mode not in AUTH_MODES:
-        raise RuntimeError(
-            f"{AUTH_MODE_ENV}={mode!r} is invalid; use one of {', '.join(AUTH_MODES)}."
-        )
-    if mode != "token" and missing:
-        raise RuntimeError(f"{AUTH_MODE_ENV}={mode} requires {' and '.join(missing)}.")
-    return mode
-
-
-def validate_base_url() -> str:
-    """MCP_BASE_URL as an OAuth issuer: HTTPS, or plain http for localhost only."""
-    base_url = os.environ[BASE_URL_ENV].strip().rstrip("/")
-    try:
-        validate_issuer_url(AnyHttpUrl(base_url))
-    except ValueError as e:
-        raise RuntimeError(
-            f"{BASE_URL_ENV}={base_url!r} is not a valid OAuth issuer: {e} "
-            f"(plain http is only allowed for localhost)."
-        ) from e
-    return base_url
-
-
-def build_oauth_store() -> AsyncKeyValue:
-    """Fernet-encrypted file store under OAUTH_STORE_DIR (mcp-login-oauth)."""
-    return build_store(OAUTH_STORE_DIR, os.environ[OAUTH_SECRET_ENV], OAUTH_STORE_SALT)
-
-
 SSO_GROUP = "Signed in through single sign-on, with no Paperless password?"
 LOGIN_FIELDS = [
     LoginField("username", "Paperless username", autocomplete="username"),
@@ -951,7 +749,7 @@ def build_oauth_provider(
     paperless: httpx2.AsyncClient | None = None,
     store: AsyncKeyValue | None = None,
 ) -> LoginOAuthProvider:
-    """OAuth whose login is the Paperless login (mcp-login-oauth).
+    """OAuth whose login is the Paperless login (Sesamcp's sign-in).
 
     Username, password and optional two-factor code are traded for the user's
     API token at Paperless's /api/token/ (which creates it if the user has
@@ -1004,139 +802,75 @@ def build_oauth_provider(
     )
 
 
+def resolve_auth_mode() -> str:
+    """token / oauth / both from MCP_AUTH_MODE (sesamcp.server.resolve_auth_mode)."""
+    return frame.resolve_auth_mode(os.environ)
+
+
+def validate_base_url() -> str:
+    """MCP_BASE_URL as an OAuth issuer: HTTPS, or plain http for localhost only."""
+    return frame.validate_base_url(os.environ[BASE_URL_ENV])
+
+
+def build_oauth_store() -> AsyncKeyValue:
+    """Fernet-encrypted file store under OAUTH_STORE_DIR."""
+    return build_store(OAUTH_STORE_DIR, os.environ[OAUTH_SECRET_ENV], OAUTH_STORE_SALT)
+
+
 def build_server(
     client: httpx2.AsyncClient | None = None,
     auth: LoginOAuthProvider | None = None,
     spec: dict | None = None,
 ) -> FastMCP:
-    """Turn the Paperless OpenAPI spec into a FastMCP server, one tool per
-    enabled operation. The API token is supplied per request by the client (see
-    TokenCaptureMiddleware / PaperlessTokenAuth), so no token is read here.
+    """Paperless's spec as tools (sesamcp.server.build_server), plus the file and upload tools.
 
-    `client` and `spec` are injectable for testing; in production the spec is
-    downloaded from Paperless (see resolve_spec) and the default client targets
-    PAPERLESS_URL and authenticates from the per-request token. `auth` enables
-    OAuth (see build_oauth_provider); None keeps plain token pass-through.
-    """
+    `client` and `spec` are injectable for testing; in production the spec is downloaded from
+    Paperless (see resolve_spec) and the client targets PAPERLESS_URL with the API version header.
+    `auth` enables OAuth (see build_oauth_provider); None keeps plain token pass-through."""
     if spec is None:
         spec, source = resolve_spec()
         print(f"OpenAPI spec: {source}", file=sys.stderr)
-    version = api_version(spec)
     if client is None:
-        client = httpx2.AsyncClient(
-            base_url=server_url(),
-            auth=PaperlessTokenAuth(),
-            headers=paperless_headers(version),
-            timeout=60,
-        )
-    client.event_hooks = {
-        **client.event_hooks,
-        "response": [*client.event_hooks["response"], wait_for_queued_tasks(client)],
-    }
+        client = httpx2.AsyncClient(base_url=server_url(), headers=paperless_headers(api_version(spec)),
+                                    timeout=60)
+    client.event_hooks = {**client.event_hooks,
+                          "response": [*client.event_hooks["response"], wait_for_queued_tasks(client)]}
 
-    # Most of the API fits FastMCP's JSON-in/JSON-out assumption. What doesn't
-    # is handled in one of three ways, because it fails at different layers:
-    #
-    #   * RESPONSES that aren't a JSON object (bare arrays and scalars, the
-    #     bodiless trash endpoints) -- a *metadata* problem, fixed by clearing
-    #     the output schema -> describe_tool.
-    #   * FILE RESPONSES (download, preview, thumb) and the multipart FILE
-    #     UPLOAD (post_document) -- *behavior* problems that need a real
-    #     request, so the generated tools are left out of the spec and replaced
-    #     -> register_file_tools / register_upload_tool.
-    #   * operations that must never be tools at all -> NEVER_EXPOSED.
-    #
-    # mcp_component_fn can only adjust component metadata, so it can't fix the
-    # behavior cases; that's why they are handled by exclusion + replacement.
-    mcp = FastMCP.from_openapi(
-        openapi_spec=select_operations(spec, resolve_toolsets()),
-        client=client,
-        name="Paperless-ngx MCP",
-        instructions=INSTRUCTIONS,
-        auth=auth,
-        # The live API doesn't always match its own spec (nullable fields typed
-        # as plain strings, paginated wrappers), so response validation would
-        # reject otherwise-successful calls. Return the real response instead.
-        validate_output=False,
-        mcp_component_fn=describe_tool,
-    )
-    register_file_tools(mcp, client)
-    register_upload_tool(mcp, client)
-    register_health(mcp)
-    return mcp
+    def extra(mcp: FastMCP, client: httpx2.AsyncClient) -> None:
+        register_file_tools(mcp, client)
+        register_upload_tool(mcp, client)
+
+    # Responses that aren't a JSON object are a metadata problem, fixed by clearing the output schema
+    # (describe_tool). File responses and the multipart upload need a real request, so their generated
+    # tools are left out (REPLACED_PATHS) and replaced (extra). NEVER_EXPOSED never become tools.
+    return frame.build_server(
+        name="Paperless-ngx MCP", service_name="Paperless-ngx", spec=spec, headers_for=headers_for,
+        static_variable="paperless_token", client=client, auth=auth, toolsets=resolve_toolsets(),
+        never_exposed=NEVER_EXPOSED, replaced=REPLACED_PATHS, normalize=normalize_operation,
+        toolset_prefix="/api/", instructions=INSTRUCTIONS, describe=describe_tool, extra=extra,
+        permission_hint="its user permissions")
 
 
 def build_error_server(error: BaseException) -> FastMCP:
-    """Stand-in MCP server that reports a startup failure over a live
-    connection instead of dying with an opaque error. Reached if the OpenAPI
-    spec can't be loaded or the auth configuration is invalid.
-    """
-    summary = str(error).strip() or error.__class__.__name__
-    detail = "".join(
-        traceback.format_exception(type(error), error, error.__traceback__)
-    ).strip()
-    instructions = (
-        f"This Paperless-ngx MCP server FAILED TO START and exposes no Paperless "
-        f"tools.\n\nReason: {summary}\n\nFix the configuration and restart. Call "
-        f"the `startup_error` tool for the full error."
-    )
-    mcp = FastMCP(
-        name="Paperless-ngx MCP (startup failed)",
-        instructions=instructions,
-    )
-    register_health(mcp)
-
-    @mcp.tool
-    def startup_error() -> str:
-        """Explain why this Paperless-ngx MCP server failed to start."""
-        return (
-            "The Paperless-ngx MCP server failed to start, so no Paperless tools "
-            f"are available.\n\n--- Full error ---\n{detail}"
-        )
-
-    return mcp
+    """A stand-in that reports a startup failure over a live connection."""
+    return frame.build_error_server("Paperless-ngx MCP", error)
 
 
 def wrap_app(inner, mode: str):
-    """Put the auth-mode's ASGI gate in front of FastMCP's app."""
+    """The auth mode's gate in front of FastMCP's app (as sesamcp.server.build_http_app does)."""
     if mode == "token":
         return TokenCaptureMiddleware(inner)
     if mode == "both":
-        # Token-mode clients send a raw token or Paperless's own `Token <x>`;
-        # FastMCP only reads Bearer, then verify_static passes it through.
-        return BearerPrefixMiddleware(inner, schemes=("Token",))
+        return BearerPrefixMiddleware(inner, schemes=TOKEN_SCHEMES)
     return inner
 
 
+# Paperless's own clients send `Authorization: Token <token>`; `both` mode reads it as a raw token.
+TOKEN_SCHEMES = ("Token",)
+
+
 def serve(mcp: FastMCP, mode: str = "token") -> None:
-    """Serve an MCP server over streamable HTTP using the MCP_* environment
-    configuration. In `token` mode TokenCaptureMiddleware gates the endpoint;
-    otherwise FastMCP's OAuth middleware does (see build_oauth_provider)."""
-    host = os.environ.get(MCP_HOST_ENV, DEFAULT_HOST)
-    port = int(os.environ.get(MCP_PORT_ENV, DEFAULT_PORT))
-    path = os.environ.get(MCP_PATH_ENV, DEFAULT_PATH)
-
-    # FastMCP's streamable-HTTP transport does DNS-rebinding protection: by
-    # default it 421s any Host header that isn't localhost. This server is meant
-    # to be reached by LAN IP or (behind a reverse proxy) a public domain, and
-    # the token is the real gate -- so leave the Host allowlist open by default
-    # and only restrict when MCP_ALLOWED_HOSTS is set.
-    allowed = os.environ.get(MCP_ALLOWED_HOSTS_ENV, "").strip()
-    if allowed:
-        hosts = [h.strip() for h in allowed.split(",") if h.strip()]
-        inner = mcp.http_app(path=path, allowed_hosts=hosts)
-        print(f"Host protection ON; allowed hosts (plus localhost): {hosts}",
-              file=sys.stderr)
-    else:
-        inner = mcp.http_app(path=path, host_origin_protection=False)
-        print(f"Host protection OFF (any Host accepted) -- set "
-              f"{MCP_ALLOWED_HOSTS_ENV} to restrict.", file=sys.stderr)
-    app = wrap_app(inner, mode)
-
-    print(f"Serving Paperless-ngx MCP on http://{host}:{port}{path} "
-          f"(auth mode: {mode})",
-          file=sys.stderr)
-    uvicorn.run(app, host=host, port=port)
+    frame.serve(mcp, mode, schemes=TOKEN_SCHEMES)
 
 
 def main():
@@ -1145,9 +879,8 @@ def main():
         mode = resolve_auth_mode()
         auth = None if mode == "token" else build_oauth_provider(mode)
         mcp = build_server(auth=auth)
-    except Exception as e:
-        print(f"Error: failed to build Paperless-ngx MCP server: {e}",
-              file=sys.stderr)
+    except Exception as e:  # noqa: BLE001 — every cause is shown by the error server
+        print(f"Error: failed to build Paperless-ngx MCP server: {e}", file=sys.stderr)
         mode = "token"
         mcp = build_error_server(e)
     serve(mcp, mode)
