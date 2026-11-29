@@ -12,7 +12,7 @@ paperless-ngx-mcp, karakeep-mcp and invoiceninja-mcp each carried the same frame
 
 ## Decision Outcome
 
-It runs on Sesamcp 0.1.2. `app/server.py` keeps what is Paperless's: the spec quirks (`normalize_operation`), its description rules (`describe_tool`, passed as `describe=`), the API version header, the bulk-task wait, the file and upload tools, the login that trades a password for the person's API token, and the `Token` scheme. The spec download, toolset selection, the person's token on every call, the token gate, the error server, health and serving are Sesamcp's. 1157 → about 890 lines. The names the tests use stay, as thin wrappers.
+It runs on Sesamcp 0.1.3. `app/server.py` keeps what is Paperless's: the spec quirks (`normalize_operation`), its description rules (`describe_tool`, passed as `describe=`), the API version header, the bulk-task wait, the file and upload tools, the login that trades a password for the person's API token, and the `Token` scheme. The spec download, toolset selection, the person's token on every call, the token gate, the error server, health and serving are Sesamcp's. 1157 → about 890 lines. The names the tests use stay, as thin wrappers.
 
 The token prefix `pmcp_` and the store salt are unchanged, so existing sign-ins keep working. The licence stays AGPL-3.0-or-later.
 
