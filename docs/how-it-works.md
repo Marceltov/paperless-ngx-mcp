@@ -44,7 +44,7 @@ The trimming is what makes the result usable:
 - **Small repairs.** Request bodies are reduced to JSON, the `fields` parameter is sent comma-separated, and a stray query `id` on the notes endpoints is removed, because the spec taken literally produces requests Paperless can't read.
 - **Output schemas are cleared.** Paperless answers with objects, bare arrays, strings and empty bodies; a declared schema would make strict clients reject calls that succeeded.
 
-**Files.** The uploads take a file as base64, or over plain HTTP at `POST /upload/<tool>`. Download, preview and thumbnail return an image as an image, a text file as text and anything else as a file.
+**Files.** The uploads take a file as base64, by the `upload_id` of a URL `create_upload` gave out, or over plain HTTP at `POST /upload/<tool>`. Download, preview and thumbnail return an image as an image, a text file as text and anything else as a file.
 
 ## API token
 

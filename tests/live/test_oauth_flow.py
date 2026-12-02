@@ -1,14 +1,16 @@
 """Drive the OAuth 2.1 browser flow against the live stack (both mode)."""
 
+import asyncio
 import base64
 import hashlib
 import secrets
+import time
 
 import httpx
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
-from tests.live._client import MCP_URL, PASSWORD, USERNAME, call, run_async
+from tests.live._client import MCP_URL, PASSWORD, USERNAME, call, done, payload, rows, run_async
 
 BASE = str(httpx.URL(MCP_URL).copy_with(path="/", query=None)).rstrip("/")
 REDIRECT = "http://localhost:9/cb"
@@ -106,3 +108,32 @@ def test_revoke_kills_our_tokens_and_the_paperless_token_lives_on():
         assert dead.status_code == 401
     # The static token (the same Paperless API token) still works.
     assert run_async(call("statistics_retrieve")).data["documents_total"] >= 6
+
+
+def test_a_file_sent_to_an_upload_url_becomes_a_document():
+    """create_upload gives a URL that takes the file once; the upload tool then takes its upload_id.
+    Only a signed-in client has one: a raw API token has no upload URL."""
+    title = "itest upload by url"
+    with httpx.Client(base_url=BASE) as http:
+        tokens = _login(http)
+
+    async def go():
+        transport = StreamableHttpTransport(
+            MCP_URL, headers={"Authorization": f"Bearer {tokens['access_token']}"}
+        )
+        async with Client(transport) as c:
+            made = payload(await c.call_tool("create_upload", {"filename": f"{title}.txt"}))
+            put = httpx.put(made["upload_url"], content=b"sent to an upload URL, wombat", timeout=30)
+            assert put.is_success, put.text
+            await c.call_tool("documents_post_document_create", {"upload_id": made["upload_id"], "title": title})
+            deadline = time.monotonic() + 120
+            while not (found := rows(await c.call_tool("documents_list", {"title__iexact": title}))):
+                assert time.monotonic() < deadline, "the uploaded document was not consumed in time"
+                await asyncio.sleep(1)
+            document = found[0]["id"]
+            read = payload(await c.call_tool("documents_retrieve", {"id": document}))
+            await c.call_tool("documents_destroy", {"id": document})
+            await done(c, await c.call_tool("trash_create", {"action": "empty", "documents": [document]}))
+            return read
+
+    assert "wombat" in run_async(go())["content"]

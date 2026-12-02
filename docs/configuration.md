@@ -10,6 +10,7 @@ All configuration is through environment variables, so the server runs cleanly a
 | `MCP_HOST` | `0.0.0.0` | Interface the MCP server binds to. |
 | `MCP_PORT` | `8081` | Port the MCP server listens on. |
 | `MCP_ALLOWED_HOSTS` | *(unset = any)* | Comma-separated `Host` allowlist (DNS-rebinding protection). Unset accepts any Host; set it to restrict. See [Security](security.md#host-allowlist). |
+| `MCP_PROXY_HOPS` | `1` | How many reverse proxies stand in front of the server (2 for a CDN before your own proxy). Wrong logins are limited per client address, read from `X-Forwarded-For` that many entries from the end; too low and everyone counts as one address, which the log warns about once. |
 | `MCP_BASE_URL` | required | Public URL clients reach this server at, e.g. `https://paperless-ngx-mcp.example.com`. The OAuth issuer: HTTPS, or plain `http` for `localhost`. |
 | `MCP_OAUTH_SECRET` | required | Encrypts the OAuth store at `/data/oauth` (mount a volume at `/data`, writable for user 10001). Changing it logs everyone out. |
 
@@ -39,3 +40,18 @@ Clients that support the MCP authorization spec need only the URL. On first conn
 - Mount a volume at `/data` (see the [compose examples](compose-examples.md)) so logins survive the container being recreated, for example on an image update.
 - Paperless allows five login attempts a minute, counted per client address. Every login through the Paperless-ngx MCP server arrives from the sidecar's address, so that budget is shared by all its users. The login page shows Paperless's "try again in N seconds" when it is used up; raise it with Paperless's `PAPERLESS_TOKEN_THROTTLE_RATE` if you need to.
 - A login link stops working after five wrong passwords; the client starts a new login.
+
+## Upgrading
+
+### From 0.4.x to 0.5.0
+
+0.5.0 is [Sesamcp](https://sesamcp.marceltov.de) 0.3.2 with this repository's config, not the Python server of 0.4.x ([ADR 0006](adr/0006-a-sesamcp-config-without-code.md)).
+
+- **Everyone signs in again.** OAuth tokens now start with `sesamcp_` instead of `pmcp_`, and the store has another salt, so no connector login of 0.4.x is read. Reconnect each connector. A raw API token in the `Authorization` header (`Bearer <token>`) keeps working.
+- **`MCP_BASE_URL` and `MCP_OAUTH_SECRET` are required.** OAuth and raw API tokens are always on; `MCP_AUTH_MODE` is gone.
+- **Gone:** `MCP_PATH` (always `/mcp`), `PAPERLESS_API_SPEC` and `PAPERLESS_API_VERSION` (mount your own `/config/sesamcp.yaml` instead). `PAPERLESS_URL` has no default any more.
+- **New:** `MCP_PROXY_HOPS`, see above.
+- **The container runs as user 10001**, no longer as root. A volume at `/data` from 0.4.x belongs to root: give it to that user (`chown -R 10001 <volume>`), or start with an empty volume, since its logins aren't read anyway.
+- **The `Authorization` header** takes `Bearer <token>` (or the bare token). Paperless's own `Token <token>` form is no longer accepted.
+- **Bulk operations** answer at once with their `task_id` instead of waiting for the task; the tools tell the model to check `tasks_list`.
+- **Answers over 10 MB** are refused, text as well as files.

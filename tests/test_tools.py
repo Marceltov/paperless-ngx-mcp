@@ -91,9 +91,15 @@ async def test_behaviour_hints(tmp_path, name, hints):
     assert (a.read_only_hint, a.destructive_hint, a.idempotent_hint) == hints
 
 
+# Tools Sesamcp adds itself, not made from Paperless's spec.
+SESAMCP_TOOLS = {"create_upload"}
+
+
 async def test_every_tool_has_hints_and_a_description_of_its_own(tmp_path):
     for name, tool in (await kit.tools(kit.app(tmp_path, toolsets="all"))).items():
         assert not (tool.annotations.read_only_hint and tool.annotations.destructive_hint), name
+        if name in SESAMCP_TOOLS:
+            continue  # Sesamcp's own, described there
         assert "\n\n" in tool.description, name
         for boilerplate in ("Django-Guardian", "Mixin to add", "Pass a user object", "Executes "):
             assert boilerplate not in tool.description, name

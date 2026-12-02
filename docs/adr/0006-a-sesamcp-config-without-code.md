@@ -51,4 +51,6 @@ The repository is `config/sesamcp.yaml`, an OpenAPI Overlay, the bundled spec, a
 
 ### Confirmation
 
+Built on Sesamcp 0.3.2 (its security release; 0.5.0 is the first release of this form). It adds `create_upload`, a URL that takes one file for a signed-in client, `MCP_PROXY_HOPS` for the limit on wrong logins, and a 10 MiB cap on every answer.
+
 49 unit tests on the app production serves, and the whole suite (77) against a throwaway Paperless-ngx with the image: upload, versions, bulk edit, trash, files, sign-in, refresh and revoke. The tools that need an AI backend, a mail server or PDFs are listed as untested in `test_coverage.py`.

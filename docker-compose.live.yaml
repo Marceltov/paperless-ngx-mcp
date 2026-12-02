@@ -13,7 +13,7 @@ name: paperless-ngx-mcp-live
 
 services:
   paperless-ngx-mcp:
-    build: {context: ., args: {SESAMCP: "${SESAMCP:-ghcr.io/marceltov/sesamcp:0.2.0}"}}
+    build: {context: ., args: {SESAMCP: "${SESAMCP:-ghcr.io/marceltov/sesamcp:0.3.2}"}}
     restart: unless-stopped
     environment:
       PAPERLESS_URL: ${PAPERLESS_URL:?set PAPERLESS_URL in .env.live}

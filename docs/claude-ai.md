@@ -11,7 +11,7 @@ Claude.ai connects through a custom connector that signs in with [OAuth](connect
 3. Claude.ai detects the server's OAuth support. Keep the detected choices, **Sign in now** and **Register automatically**, and click **Add**. No request headers are needed.
 4. The Paperless-ngx MCP server's login page opens. Enter your Paperless username and password and click **Authorize**; you are sent back to claude.ai. If you added the connector in Claude Desktop, your browser first asks *Finish connecting a connector?*; click **Continue connecting**.
 5. In a chat, open **+ → Connectors** and switch the connector on to use its tools.
-6. Check that the tools arrived: open the connector under *Settings → Connectors*. **Tool permissions** should list them (80 with the default [toolsets](tools.md)). If the list is empty, the login didn't finish; see the warning above.
+6. Check that the tools arrived: open the connector under *Settings → Connectors*. **Tool permissions** should list them (82 with the default [toolsets](tools.md)). If the list is empty, the login didn't finish; see the warning above.
 
     The same list lets you choose per tool whether Claude may always use it, must ask first, or may never use it, for example asking first for the `…_destroy` and `bulk_edit` tools.
 
