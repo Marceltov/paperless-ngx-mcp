@@ -1,0 +1,16 @@
+# The tests only: the image is Sesamcp with config/ in it and has no code of its own.
+[project]
+name = "paperless-ngx-mcp-tests"
+version = "0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = ["sesamcp==0.3.2", "pytest", "pytest-asyncio", "httpx"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -7,13 +7,13 @@
 # MCP: http://localhost:9192/mcp
 #
 # Tools called through this stack read and CHANGE real documents. The test
-# suite never targets it (see app/tests/test_live_target.py); use the seeded
+# suite never targets it (see tests/test_live_target.py); use the seeded
 # stack in docker-compose.yaml for anything that writes.
 name: paperless-ngx-mcp-live
 
 services:
   paperless-ngx-mcp:
-    build: .
+    build: {context: ., args: {SESAMCP: "${SESAMCP:-ghcr.io/marceltov/sesamcp:0.3.2}"}}
     restart: unless-stopped
     environment:
       PAPERLESS_URL: ${PAPERLESS_URL:?set PAPERLESS_URL in .env.live}

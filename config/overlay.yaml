@@ -1,0 +1,183 @@
+# What Paperless's spec gets wrong for a generated tool (OpenAPI Overlay 1.0).
+overlay: 1.0.0
+info: {title: Paperless-ngx, version: "1"}
+actions:
+  # Paperless reads one comma-separated value; repeated, only the last would count.
+  - target: "$.paths['/api/documents/'].get.parameters[?(@.name=='fields')]"
+    update: {style: form, explode: false}
+  - target: "$.paths['/api/documents/{id}/'].get.parameters[?(@.name=='fields')]"
+    update: {style: form, explode: false}
+  # 'Note ID to delete, used only for DELETE', declared on every method.
+  - target: "$.paths['/api/documents/{id}/notes/'].get.parameters[?(@.in=='query' && @.name=='id')]"
+    remove: true
+  - target: "$.paths['/api/documents/{id}/notes/'].post.parameters[?(@.in=='query' && @.name=='id')]"
+    remove: true
+  # The account, with its password, is a declared body Paperless never reads.
+  - target: "$.paths['/api/mail_accounts/{id}/process/'].post.requestBody"
+    remove: true
+  # Set by the web UI.
+  - target: "$.components.schemas.PostDocumentRequest.properties.from_webui"
+    remove: true
+  # Docstrings of shared mixins, repeated on unrelated operations.
+  - target: "$.paths['/api/config/{id}/'].get"
+    update: {description: "Get one of the config by ID."}
+  - target: "$.paths['/api/config/{id}/'].patch"
+    update: {description: "Change fields of one of the config; fields left out keep their value."}
+  - target: "$.paths['/api/config/{id}/'].delete"
+    update: {description: "Delete one of the config."}
+  - target: "$.paths['/api/correspondents/'].post"
+    update: {description: "Create a new entry in correspondents."}
+  - target: "$.paths['/api/correspondents/{id}/'].get"
+    update: {description: "Get one of the correspondents by ID."}
+  - target: "$.paths['/api/correspondents/{id}/'].patch"
+    update: {description: "Change fields of one of the correspondents; fields left out keep their value."}
+  - target: "$.paths['/api/correspondents/{id}/'].delete"
+    update: {description: "Delete one of the correspondents."}
+  - target: "$.paths['/api/custom_fields/'].post"
+    update: {description: "Create a new entry in custom fields."}
+  - target: "$.paths['/api/custom_fields/{id}/'].get"
+    update: {description: "Get one of the custom fields by ID."}
+  - target: "$.paths['/api/custom_fields/{id}/'].patch"
+    update: {description: "Change fields of one of the custom fields; fields left out keep their value."}
+  - target: "$.paths['/api/custom_fields/{id}/'].delete"
+    update: {description: "Delete one of the custom fields."}
+  - target: "$.paths['/api/document_types/'].post"
+    update: {description: "Create a new entry in document types."}
+  - target: "$.paths['/api/document_types/{id}/'].get"
+    update: {description: "Get one of the document types by ID."}
+  - target: "$.paths['/api/document_types/{id}/'].patch"
+    update: {description: "Change fields of one of the document types; fields left out keep their value."}
+  - target: "$.paths['/api/document_types/{id}/'].delete"
+    update: {description: "Delete one of the document types."}
+  - target: "$.paths['/api/documents/{id}/root/'].get"
+    update: {description: "The first version of a document (`root_id`) that this one belongs to."}
+  - target: "$.paths['/api/documents/{id}/versions/{version_id}/'].patch"
+    update: {description: "Change the label of one version of a document."}
+  - target: "$.paths['/api/documents/{id}/versions/{version_id}/'].delete"
+    update: {description: "Delete one version of a document."}
+  - target: "$.paths['/api/documents/chat/'].post"
+    update: {description: "Ask the AI backend a question about the documents; needs one configured in Paperless."}
+  - target: "$.paths['/api/groups/'].get"
+    update: {description: "List groups."}
+  - target: "$.paths['/api/groups/'].post"
+    update: {description: "Create a new entry in groups."}
+  - target: "$.paths['/api/groups/{id}/'].get"
+    update: {description: "Get one of the groups by ID."}
+  - target: "$.paths['/api/groups/{id}/'].patch"
+    update: {description: "Change fields of one of the groups; fields left out keep their value."}
+  - target: "$.paths['/api/groups/{id}/'].delete"
+    update: {description: "Delete one of the groups."}
+  - target: "$.paths['/api/mail_accounts/'].get"
+    update: {description: "List mail accounts."}
+  - target: "$.paths['/api/mail_accounts/'].post"
+    update: {description: "Create a new entry in mail accounts."}
+  - target: "$.paths['/api/mail_accounts/{id}/'].get"
+    update: {description: "Get one of the mail accounts by ID."}
+  - target: "$.paths['/api/mail_accounts/{id}/'].patch"
+    update: {description: "Change fields of one of the mail accounts; fields left out keep their value."}
+  - target: "$.paths['/api/mail_accounts/{id}/'].delete"
+    update: {description: "Delete one of the mail accounts."}
+  - target: "$.paths['/api/mail_rules/'].get"
+    update: {description: "List mail rules."}
+  - target: "$.paths['/api/mail_rules/'].post"
+    update: {description: "Create a new entry in mail rules."}
+  - target: "$.paths['/api/mail_rules/{id}/'].get"
+    update: {description: "Get one of the mail rules by ID."}
+  - target: "$.paths['/api/mail_rules/{id}/'].patch"
+    update: {description: "Change fields of one of the mail rules; fields left out keep their value."}
+  - target: "$.paths['/api/mail_rules/{id}/'].delete"
+    update: {description: "Delete one of the mail rules."}
+  - target: "$.paths['/api/processed_mail/'].get"
+    update: {description: "List processed mail."}
+  - target: "$.paths['/api/processed_mail/{id}/'].get"
+    update: {description: "Get one of the processed mail by ID."}
+  - target: "$.paths['/api/saved_views/'].get"
+    update: {description: "List saved views."}
+  - target: "$.paths['/api/saved_views/'].post"
+    update: {description: "Create a new entry in saved views."}
+  - target: "$.paths['/api/saved_views/{id}/'].get"
+    update: {description: "Get one of the saved views by ID."}
+  - target: "$.paths['/api/saved_views/{id}/'].patch"
+    update: {description: "Change fields of one of the saved views; fields left out keep their value."}
+  - target: "$.paths['/api/saved_views/{id}/'].delete"
+    update: {description: "Delete one of the saved views."}
+  - target: "$.paths['/api/share_link_bundles/'].get"
+    update: {description: "List share link bundles."}
+  - target: "$.paths['/api/share_link_bundles/'].post"
+    update: {description: "Create a new entry in share link bundles."}
+  - target: "$.paths['/api/share_link_bundles/{id}/'].get"
+    update: {description: "Get one of the share link bundles by ID."}
+  - target: "$.paths['/api/share_link_bundles/{id}/'].delete"
+    update: {description: "Delete one of the share link bundles."}
+  - target: "$.paths['/api/share_links/'].get"
+    update: {description: "List share links."}
+  - target: "$.paths['/api/share_links/'].post"
+    update: {description: "Create a new entry in share links."}
+  - target: "$.paths['/api/share_links/{id}/'].get"
+    update: {description: "Get one of the share links by ID."}
+  - target: "$.paths['/api/share_links/{id}/'].delete"
+    update: {description: "Delete one of the share links."}
+  - target: "$.paths['/api/storage_paths/'].post"
+    update: {description: "Create a new entry in storage paths."}
+  - target: "$.paths['/api/storage_paths/{id}/'].get"
+    update: {description: "Get one of the storage paths by ID."}
+  - target: "$.paths['/api/storage_paths/{id}/'].patch"
+    update: {description: "Change fields of one of the storage paths; fields left out keep their value."}
+  - target: "$.paths['/api/tags/'].post"
+    update: {description: "Create a new entry in tags."}
+  - target: "$.paths['/api/tags/{id}/'].get"
+    update: {description: "Get one of the tags by ID."}
+  - target: "$.paths['/api/tags/{id}/'].patch"
+    update: {description: "Change fields of one of the tags; fields left out keep their value."}
+  - target: "$.paths['/api/tags/{id}/'].delete"
+    update: {description: "Delete one of the tags."}
+  - target: "$.paths['/api/tasks/{id}/'].get"
+    update: {description: "Get one of the tasks by ID."}
+  - target: "$.paths['/api/token/'].post"
+    update: {description: "Create a new entry in token."}
+  - target: "$.paths['/api/ui_settings/'].get"
+    update: {description: "Get one of the ui settings by ID."}
+  - target: "$.paths['/api/ui_settings/'].post"
+    update: {description: "Create a new entry in ui settings."}
+  - target: "$.paths['/api/users/'].get"
+    update: {description: "List users."}
+  - target: "$.paths['/api/users/'].post"
+    update: {description: "Create a new entry in users."}
+  - target: "$.paths['/api/users/{id}/'].get"
+    update: {description: "Get one of the users by ID."}
+  - target: "$.paths['/api/users/{id}/'].patch"
+    update: {description: "Change fields of one of the users; fields left out keep their value."}
+  - target: "$.paths['/api/users/{id}/'].delete"
+    update: {description: "Delete one of the users."}
+  - target: "$.paths['/api/users/{id}/deactivate_totp/'].post"
+    update: {description: "Switch off two-factor authentication for a user."}
+  - target: "$.paths['/api/workflow_actions/'].get"
+    update: {description: "List workflow actions."}
+  - target: "$.paths['/api/workflow_actions/'].post"
+    update: {description: "Create a new entry in workflow actions."}
+  - target: "$.paths['/api/workflow_actions/{id}/'].get"
+    update: {description: "Get one of the workflow actions by ID."}
+  - target: "$.paths['/api/workflow_actions/{id}/'].patch"
+    update: {description: "Change fields of one of the workflow actions; fields left out keep their value."}
+  - target: "$.paths['/api/workflow_actions/{id}/'].delete"
+    update: {description: "Delete one of the workflow actions."}
+  - target: "$.paths['/api/workflow_triggers/'].get"
+    update: {description: "List workflow triggers."}
+  - target: "$.paths['/api/workflow_triggers/'].post"
+    update: {description: "Create a new entry in workflow triggers."}
+  - target: "$.paths['/api/workflow_triggers/{id}/'].get"
+    update: {description: "Get one of the workflow triggers by ID."}
+  - target: "$.paths['/api/workflow_triggers/{id}/'].patch"
+    update: {description: "Change fields of one of the workflow triggers; fields left out keep their value."}
+  - target: "$.paths['/api/workflow_triggers/{id}/'].delete"
+    update: {description: "Delete one of the workflow triggers."}
+  - target: "$.paths['/api/workflows/'].get"
+    update: {description: "List workflows."}
+  - target: "$.paths['/api/workflows/'].post"
+    update: {description: "Create a new entry in workflows."}
+  - target: "$.paths['/api/workflows/{id}/'].get"
+    update: {description: "Get one of the workflows by ID."}
+  - target: "$.paths['/api/workflows/{id}/'].patch"
+    update: {description: "Change fields of one of the workflows; fields left out keep their value."}
+  - target: "$.paths['/api/workflows/{id}/'].delete"
+    update: {description: "Delete one of the workflows."}

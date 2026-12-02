@@ -2,7 +2,7 @@
 
 The MCP endpoint grants **read and write access to your documents**, with the permissions of the Paperless user whose token is used. Every request must carry either a Paperless API token or an OAuth access token issued by this server in the `Authorization` header. Requests with no `Authorization` header are rejected with `401` before reaching any tool.
 
-The server never validates an API token itself: Paperless enforces validity and permissions when the forwarded request arrives. In token-only mode the server holds no secret of its own. The `/health` endpoint is always unauthenticated, for the container healthcheck.
+The server never validates an API token itself: Paperless enforces validity and permissions when the forwarded request arrives. For a client that sends an API token the server stores nothing. The `/health` endpoint is always unauthenticated, for the container healthcheck.
 
 ## Tokens in transit
 
@@ -15,7 +15,7 @@ Paperless keeps a single API token per user. The web UI shows it under *My Profi
 - An OAuth login doesn't create a separate credential per client. It fetches that one token, and creates it only if the user had none.
 - Revoking a client's OAuth token (or removing the connector in the app) cuts that client off at this server and leaves the Paperless token untouched, so other clients keep working.
 - To cut off **everything** at once, regenerate the token in *My Profile*. Clients using the raw token must be given the new one; OAuth clients log in again.
-- With `MCP_AUTH_MODE=oauth`, a client never holds the Paperless token, only opaque `pmcp_` tokens that this server can revoke one by one.
+- A client that signs in through OAuth never holds the Paperless token, only opaque `sesamcp_` tokens that this server can revoke one by one.
 
 ## Host allowlist
 
@@ -23,7 +23,7 @@ By default the server accepts requests for **any** `Host` (FastMCP's DNS-rebindi
 
 ## OAuth secrets
 
-With [OAuth](configuration.md#oauth-details) enabled the server does hold secrets: the API tokens of the users who logged in, stored Fernet-encrypted under `/data/oauth` with the key from `MCP_OAUTH_SECRET`. Protect that volume and that variable like the tokens themselves.
+For [OAuth](configuration.md#oauth-details) sign-ins the server does hold secrets: the API tokens of the users who logged in, stored Fernet-encrypted under `/data/oauth` with the key from `MCP_OAUTH_SECRET`. Protect that volume and that variable like the tokens themselves.
 
 The login page shows which client is asking and where the authorization code will be sent. Only approve logins you started yourself, because any client can register and send you a login link.
 
@@ -35,4 +35,4 @@ Whatever toolsets are enabled, no tool can mint or replace an API token, change 
 
 ## Startup errors
 
-If the OpenAPI spec can't be loaded or the auth configuration is invalid, the server still starts and completes the MCP handshake, but exposes only a single `startup_error` tool describing how to fix it, rather than failing with an opaque connection error.
+A missing variable or a wrong config stops the container with the reason in its log. When no OpenAPI spec can be loaded, the server runs with one `startup_error` tool that explains it.

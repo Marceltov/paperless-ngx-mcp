@@ -7,7 +7,7 @@
 | **OAuth** | Remote access and app clients (Claude desktop, web and mobile, IDEs, anything that can open a browser) | Only the URL is configured. On first connect a browser page asks for your Paperless username and password once, and the server fetches your API token from Paperless, creating it if you have none. Nothing secret is pasted into client config. |
 | **API token** | Headless clients (scripts, CI, servers, agents with no browser) and the local network | The token from *My Profile → API Auth Token* goes in the `Authorization` header on every request. |
 
-Both work side by side in the default `both` mode once OAuth is configured (`MCP_BASE_URL` and `MCP_OAUTH_SECRET`, see [OAuth details](configuration.md#oauth-details)). Without those variables the server accepts API tokens only. OAuth needs an **HTTPS** public URL (plain `http` only for `localhost`), so it goes with a [reverse proxy](reverse-proxy.md). An API token over plain HTTP is for networks you trust.
+Both work side by side. OAuth needs an **HTTPS** public URL (plain `http` only for `localhost`), so it goes with a [reverse proxy](reverse-proxy.md). An API token over plain HTTP is for networks you trust.
 
 Either way the client acts as **your Paperless user**: it sees and can change exactly what you can in the web UI, and Paperless's own permissions apply.
 

@@ -16,7 +16,7 @@ A standalone [MCP](https://modelcontextprotocol.io) server that exposes the
 [Paperless-ngx](https://docs.paperless-ngx.com) REST API as MCP tools. It runs as a
 **container sidecar** next to your Paperless instance. At startup it downloads the
 OpenAPI spec your Paperless serves at `/api/schema/` and turns it into tools with
-`FastMCP.from_openapi`, so they match the version you run: by default the **80 tools**
+`FastMCP.from_openapi`, so they match the version you run: by default the **82 tools**
 for documents and their metadata (`documents_list`, `documents_retrieve`,
 `documents_partial_update`, `tags_create`, `search_retrieve`, …), or all ~140 with
 `MCP_TOOLSETS=all`. It is served over streamable **HTTP**, so any MCP client connects
@@ -55,7 +55,7 @@ Then copy your API token from Paperless (*My Profile → API Auth Token*) and co
 docker compose up -d paperless-ngx-mcp
 claude mcp add paperless-ngx --scope user --transport http \
   https://paperless-ngx-mcp.example.com/mcp \
-  --header "Authorization: YOUR_PAPERLESS_API_TOKEN"
+  --header "Authorization: Bearer YOUR_PAPERLESS_API_TOKEN"
 ```
 
 To log in with your Paperless username and password instead, set `MCP_BASE_URL` and
@@ -70,4 +70,4 @@ For local development there's a ready-to-run stack: a throwaway Paperless-ngx se
 
 Copyright © 2026 Marcel Bruckner.
 
-Licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, modify, and redistribute it, but any modified version — **including one you run as a network service** — must be released under the same license with its source made available to its users, and the original copyright notice preserved. See [LICENSE](LICENSE) for the full terms.
+Licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, modify, and redistribute it, but any modified version — **including one you run as a network service** — must be released under the same license with its source made available to its users, and the original copyright notice preserved. See [LICENSE](LICENSE) for the full terms. It runs on [Sesamcp](https://github.com/Marceltov/sesamcp) (AGPL-3.0, with a commercial licence beside it).

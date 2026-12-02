@@ -6,7 +6,7 @@ Tools are generated from the OpenAPI spec of your Paperless, one per API operati
 
 A toolset is the first path segment after `/api/`: everything under `/api/documents/` is the `documents` toolset. `MCP_TOOLSETS` picks which ones become tools.
 
-On by default (80 tools on Paperless-ngx with API version 10):
+On by default (81 tools on Paperless-ngx with API version 10, plus `create_upload` below):
 
 | Toolset | What it covers |
 | ------- | -------------- |
@@ -31,7 +31,7 @@ MCP_TOOLSETS=default,workflows,workflow_actions,workflow_triggers
 # The defaults plus mail accounts and mail rules, for setting up mail import
 MCP_TOOLSETS=default,mail_accounts,mail_rules,processed_mail
 
-# Everything (139 tools)
+# Everything (140 tools)
 MCP_TOOLSETS=all
 ```
 
@@ -43,21 +43,23 @@ Toolsets decide which tools exist. What a tool may do is still decided by Paperl
 
 - **Credential operations.** `/api/token/`, `/api/profile/generate_auth_token/`, the two-factor endpoints and `disconnect_social_account`. Regenerating the API token would disconnect every client of that user, including the one making the call.
 - **`PUT` where `PATCH` exists.** A full update needs every field re-sent; the partial update (`…_partial_update`) does the same job without accidental resets.
-- **`bulk_download`** (a ZIP of binaries) and **`update_version`** (a file upload the generated tool can't express).
+- **`bulk_download`** (a ZIP of binaries).
 - **`/api/oauth/callback/`**, a browser redirect target.
 
-## Tools that are written by hand
-
-Four operations can't work as generated and are replaced by tools of the same name:
+## Files and background tasks
 
 | Tool | What it does |
 | ---- | ------------ |
-| `documents_post_document_create` | Uploads a document. Takes `filename` and either `content` (text) or `content_base64` (anything else), plus optional title, date, correspondent, document type, storage path, tags, serial number and custom fields. Returns the task ID; Paperless consumes the file in the background. |
+| `documents_post_document_create` | Uploads a document: `filename` and `content_base64`, plus optional title, date, correspondent, document type, storage path, tags, serial number and custom fields. |
+| `documents_update_version` | Uploads a new version of a document. |
+| `create_upload` | Gives out a URL that takes one file (`curl -T`) for 15 minutes; the upload tools then take its `upload_id` instead of `content_base64`. Only for clients signed in through OAuth, not for a raw API token. |
 | `documents_download_retrieve` | Returns the file: the archived PDF, or the original with `original=true`. |
 | `documents_preview_retrieve` | Returns the inline preview. |
 | `documents_thumb_retrieve` | Returns the thumbnail as an image. |
 
-Files are returned inside the tool result, so they are capped at 10 MB. To read a document, the model doesn't need the file: `documents_retrieve` returns the extracted text in its `content` field.
+A tool answer, a file or text, is capped at 10 MB. To read a document, the model doesn't need it: `documents_retrieve` returns the extracted text. A file on your disk that is too big for base64 goes to the URL `create_upload` gives out, or to `POST /upload/<tool>` (multipart, the same `Authorization`).
+
+Uploads and bulk operations only queue a background task and answer with its ID. The change is not there yet and can still fail: `tasks_list` with that `task_id` says when it is done, and the tools tell the model to look before it reports success.
 
 ## Hints and descriptions
 
