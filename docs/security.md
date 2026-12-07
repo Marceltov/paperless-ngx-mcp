@@ -19,11 +19,11 @@ Paperless keeps a single API token per user. The web UI shows it under *My Profi
 
 ## Host allowlist
 
-By default the server accepts requests for **any** `Host` (FastMCP's DNS-rebinding protection is off), so it can be reached by LAN IP or by the domain your reverse proxy forwards. To lock this down, set `MCP_ALLOWED_HOSTS` to a comma-separated list of the `host[:port]` values you actually use, for example `192.168.1.50:8081,paperless-ngx-mcp.example.com`. `localhost` is always allowed; anything else gets a `421`.
+By default the server accepts requests for **any** `Host` (the DNS-rebinding protection is off), so it can be reached by LAN IP or by the domain your reverse proxy forwards. To lock this down, set `MCP_ALLOWED_HOSTS` to a comma-separated list of the `host[:port]` values you actually use, for example `192.168.1.50:8081,paperless-ngx-mcp.example.com`, or `host:*` for any port. `localhost` is no exception: list it if you use it. Anything else gets a `421`.
 
 ## OAuth secrets
 
-For [OAuth](configuration.md#oauth-details) sign-ins the server does hold secrets: the API tokens of the users who logged in, stored Fernet-encrypted under `/data/oauth` with the key from `MCP_OAUTH_SECRET`. Protect that volume and that variable like the tokens themselves.
+For [OAuth](configuration.md#oauth-details) sign-ins the server does hold secrets: the API tokens of the users who logged in, stored encrypted under `/data/oauth/go` with the key from `MCP_OAUTH_SECRET`. Protect that volume and that variable like the tokens themselves.
 
 The login page shows which client is asking and where the authorization code will be sent. Only approve logins you started yourself, because any client can register and send you a login link.
 

@@ -16,7 +16,7 @@ A standalone [MCP](https://modelcontextprotocol.io) server that exposes the
 [Paperless-ngx](https://docs.paperless-ngx.com) REST API as MCP tools. It runs as a
 **container sidecar** next to your Paperless instance. At startup it downloads the
 OpenAPI spec your Paperless serves at `/api/schema/` and turns it into tools with
-`FastMCP.from_openapi`, so they match the version you run: by default the **82 tools**
+[SesaMCP](https://sesamcp.marceltov.de)'s Go service, so they match the version you run: by default the **82 tools**
 for documents and their metadata (`documents_list`, `documents_retrieve`,
 `documents_partial_update`, `tags_create`, `search_retrieve`, …), or all ~140 with
 `MCP_TOOLSETS=all`. It is served over streamable **HTTP**, so any MCP client connects

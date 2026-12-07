@@ -12,7 +12,8 @@ All configuration is through environment variables, so the server runs cleanly a
 | `MCP_ALLOWED_HOSTS` | *(unset = any)* | Comma-separated `Host` allowlist (DNS-rebinding protection). Unset accepts any Host; set it to restrict. See [Security](security.md#host-allowlist). |
 | `MCP_PROXY_HOPS` | `1` | How many reverse proxies stand in front of the server (2 for a CDN before your own proxy). Wrong logins are limited per client address, read from `X-Forwarded-For` that many entries from the end; too low and everyone counts as one address, which the log warns about once. |
 | `MCP_BASE_URL` | required | Public URL clients reach this server at, e.g. `https://paperless-ngx-mcp.example.com`. The OAuth issuer: HTTPS, or plain `http` for `localhost`. |
-| `MCP_OAUTH_SECRET` | required | Encrypts the OAuth store at `/data/oauth` (mount a volume at `/data`, writable for user 10001). Changing it logs everyone out. |
+| `MCP_OAUTH_SECRET` | required | Encrypts the OAuth store at `/data/oauth/go` (mount a volume at `/data`, writable for user 10001). Changing it logs everyone out. |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` (or `WARN`) or `ERROR`. |
 
 ## The OpenAPI spec
 
@@ -42,6 +43,16 @@ Clients that support the MCP authorization spec need only the URL. On first conn
 - A login link stops working after five wrong passwords; the client starts a new login.
 
 ## Upgrading
+
+### From 0.5.x to 0.6.0
+
+0.6.0 is built on [SesaMCP](https://sesamcp.marceltov.de) 0.6.0, its service in Go instead of Python ([ADR 0007](adr/0007-built-on-sesamcp-in-go.md)). The config, the environment variables, the port, the `/data` volume and the user (10001) stay; a container needs about 10 MiB of memory instead of about 80. Change the tag, then:
+
+- **Every connector reconnects once.** The logins are kept in `/data/oauth/go` now, and the ones from 0.5.x aren't read. Claude.ai and Claude Code only need a *Reconnect*; nothing has to be removed and added. A raw API token in the `Authorization` header keeps working without that. The old files beside `go/` can be deleted once everyone is back, or kept to return to 0.5.x with their logins.
+- **No shell, no Python and no `curl` in the image.** A `healthcheck` of your own that runs `curl` or `python` fails: leave it out, since the image brings its own (`sesamcp healthcheck`), or write `test: ["CMD", "sesamcp", "healthcheck"]`.
+- **`MCP_ALLOWED_HOSTS` no longer lets `localhost` in by itself.** List every host the server is called by, `localhost:8081` included if you use it; `host:*` allows any port.
+- **Your own `/config/sesamcp.yaml`:** the patterns in `openapi.headers` `match` are Go's (RE2), without lookarounds or backreferences. `docker run --rm -v ./config:/config:ro ghcr.io/marceltov/paperless-ngx-mcp:0.6.0 sesamcp check /config/sesamcp.yaml` says whether a config loads.
+- **No MCP sessions.** Every request stands alone, without an `Mcp-Session-Id`; clients need nothing for that.
 
 ### From 0.4.x to 0.5.0
 

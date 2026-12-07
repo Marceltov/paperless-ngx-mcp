@@ -33,6 +33,7 @@ nav:
           - OAuth through mcp-login-oauth: adr/0004-oauth-through-mcp-login-oauth.md
           - Runs on SesaMCP: adr/0005-runs-on-sesamcp.md
           - A SesaMCP config, without code of its own: adr/0006-a-sesamcp-config-without-code.md
+          - Built on SesaMCP in Go: adr/0007-built-on-sesamcp-in-go.md
   - Project:
       - Contributing: contributing.md
 

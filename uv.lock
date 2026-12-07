@@ -749,7 +749,7 @@ dev = [
     { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
-    { name = "sesamcp", specifier = "==0.3.2" },
+    { name = "sesamcp", specifier = "==0.6.0" },
 ]
 
 [[package]]
@@ -1266,7 +1266,7 @@ wheels = [
 
 [[package]]
 name = "sesamcp"
-version = "0.3.2"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "argon2-cffi" },
@@ -1280,9 +1280,9 @@ dependencies = [
     { name = "truststore" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b3/a9/27bb9701ac3f30c64243045802bc85d139740c1281086b3f687741bdb65d/sesamcp-0.3.2.tar.gz", hash = "sha256:b5521dea3b2bb897151e69c37b82a200b441983370d8d028bb2b4bad7ced193d", size = 224506, upload-time = "2026-11-30T16:44:40.255Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/bb/76bb8ae3a866fff26d75e6368bc06c871a52da6e71c9da1cbcdf45f0b130/sesamcp-0.6.0.tar.gz", hash = "sha256:f86ac4922bf6baf14b3be6478c09a484ae372ece131793e6c442f2d1c8e4aff7", size = 255367, upload-time = "2026-12-07T14:46:40.322Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0f/41/787bd29acecefaa7756c2b79be0fe6fbadc860674949a7f46b50cbd52074/sesamcp-0.3.2-py3-none-any.whl", hash = "sha256:99cc084a56831e851ffb09ebfe073236f8bae9ec62b4ead3dc2b86b1709d63f1", size = 103972, upload-time = "2026-11-30T16:44:38.881Z" },
+    { url = "https://files.pythonhosted.org/packages/70/fb/160998bcd71563587773ae226f926404be990f3248570a3b47e80ac24e90/sesamcp-0.6.0-py3-none-any.whl", hash = "sha256:91ecbf88055a9541e8bb1ebe5ac19bde30ed613632a9059be80c218a546dd455", size = 118755, upload-time = "2026-12-07T14:46:38.95Z" },
 ]
 
 [[package]]
