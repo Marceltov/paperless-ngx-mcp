@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["httpx2>=2.16,<3"]
+# ///
 """Fill an empty dev Paperless-ngx with sample data through its REST API.
 
 Run by the `seed` service in docker-compose.yaml. It creates a few
