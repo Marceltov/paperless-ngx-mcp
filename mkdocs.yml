@@ -31,8 +31,8 @@ nav:
           - OpenAPI spec downloaded at startup: adr/0002-openapi-spec-downloaded-at-startup.md
           - Curated default toolsets: adr/0003-curated-default-toolsets.md
           - OAuth through mcp-login-oauth: adr/0004-oauth-through-mcp-login-oauth.md
-          - Runs on Sesamcp: adr/0005-runs-on-sesamcp.md
-          - A Sesamcp config, without code of its own: adr/0006-a-sesamcp-config-without-code.md
+          - Runs on SesaMCP: adr/0005-runs-on-sesamcp.md
+          - A SesaMCP config, without code of its own: adr/0006-a-sesamcp-config-without-code.md
   - Project:
       - Contributing: contributing.md
 

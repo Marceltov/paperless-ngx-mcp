@@ -1,4 +1,4 @@
-# The tests only: the image is Sesamcp with config/ in it and has no code of its own.
+# The tests only: the image is SesaMCP with config/ in it and has no code of its own.
 [project]
 name = "paperless-ngx-mcp-tests"
 version = "0"

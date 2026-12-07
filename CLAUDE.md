@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A standalone MCP server that turns the [Paperless-ngx](https://docs.paperless-ngx.com) REST API into MCP tools. It runs as a **container sidecar** next to a Paperless instance, downloads that instance's OpenAPI spec at startup, and serves the generated tools over streamable **HTTP**. Clients either present their own Paperless API token in the `Authorization` header (forwarded per-request) or log in through OAuth 2.1, where the server trades the Paperless username and password for the user's API token and stores it per client.
 
-It has **no code of its own**: the image is [Sesamcp](https://sesamcp.marceltov.de) with `config/` in it (ADR 0006). What the config can't express becomes a feature of Sesamcp, never code here.
+It has **no code of its own**: the image is [SesaMCP](https://sesamcp.marceltov.de) with `config/` in it (ADR 0006). What the config can't express becomes a feature of SesaMCP, never code here.
 
 ## Commands
 

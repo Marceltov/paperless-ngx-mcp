@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Paperless-ngx as MCP tools, run by Sesamcp: https://sesamcp.marceltov.de/configuration/
+# Paperless-ngx as MCP tools, run by SesaMCP: https://sesamcp.marceltov.de/configuration/
 service_name: Paperless-ngx
 permission_hint: its user permissions
 

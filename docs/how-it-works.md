@@ -68,7 +68,7 @@ sequenceDiagram
 
 ## OAuth
 
-A one-time browser login fetches the user's API token. After that, the client only holds opaque OAuth tokens that map to it. The OAuth machinery (discovery, registration, login page, token store) comes from [Sesamcp](https://sesamcp.marceltov.de), like everything else that runs: this server is its image with a config for Paperless.
+A one-time browser login fetches the user's API token. After that, the client only holds opaque OAuth tokens that map to it. The OAuth machinery (discovery, registration, login page, token store) comes from [SesaMCP](https://sesamcp.marceltov.de), like everything else that runs: this server is its image with a config for Paperless.
 
 ```mermaid
 sequenceDiagram
