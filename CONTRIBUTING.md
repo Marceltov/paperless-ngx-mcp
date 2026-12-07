@@ -26,7 +26,7 @@ claude mcp add paperless-ngx-dev --transport http http://localhost:9191/mcp
 
 ### The seed
 
-On first start the one-shot `seed` service runs [`dev/seed/seed.py`](dev/seed/seed.py). Through the REST API it creates four correspondents, four document types, five tags and a custom field, uploads the six text files in [`dev/seed/documents/`](dev/seed/documents/) with that metadata, and waits until Paperless has consumed them. The MCP container starts only after the seed has finished, so a healthy MCP means a seeded Paperless.
+On first start the one-shot `seed` service runs [`dev/seed/seed.py`](dev/seed/seed.py) in uv's image (SesaMCP's has no Python). Through the REST API it creates four correspondents, four document types, five tags and a custom field, uploads the six text files in [`dev/seed/documents/`](dev/seed/documents/) with that metadata, and waits until Paperless has consumed them. The MCP container starts only after the seed has finished, so a healthy MCP means a seeded Paperless.
 
 The seed skips an instance that already holds documents. To get back to the pristine state, throw the volumes away:
 
@@ -77,7 +77,7 @@ uv run pytest -k test_behaviour_hints   # single test
 
 Two kinds of tests live under `tests/`:
 
-- **Unit tests** (`test_*.py`) drive the app production serves with a mock transport standing in for Paperless, and the bundled spec. No network.
+- **Unit tests** (`test_*.py`) drive the app as the `sesamcp` Python package builds it, at the image's version, with a mock transport standing in for Paperless, and the bundled spec. No network.
 - **Live tests** (`live/`) drive the real MCP server over HTTP against the dev stack. They skip themselves when `http://localhost:9191/health` doesn't answer. They create and delete objects but clean up after themselves; uploaded documents are emptied from the trash.
 
 `test_coverage.py` is a guard: every tool in the default toolsets needs a live test, except the ones listed there with a reason (they need an AI backend, an SMTP server, or PDFs).

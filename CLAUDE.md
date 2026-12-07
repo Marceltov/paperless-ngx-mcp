@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A standalone MCP server that turns the [Paperless-ngx](https://docs.paperless-ngx.com) REST API into MCP tools. It runs as a **container sidecar** next to a Paperless instance, downloads that instance's OpenAPI spec at startup, and serves the generated tools over streamable **HTTP**. Clients either present their own Paperless API token in the `Authorization` header (forwarded per-request) or log in through OAuth 2.1, where the server trades the Paperless username and password for the user's API token and stores it per client.
 
-It has **no code of its own**: the image is [SesaMCP](https://sesamcp.marceltov.de) with `config/` in it (ADR 0006). What the config can't express becomes a feature of SesaMCP, never code here.
+It has **no code of its own**: the image is [SesaMCP](https://sesamcp.marceltov.de)'s Go service with `config/` in it (ADR 0006, ADR 0007). Its base is `FROM scratch`: no shell, no Python, no `curl`, so the Dockerfile can only `COPY`. `sesamcp check /config/sesamcp.yaml` in the image says whether a config loads. What the config can't express becomes a feature of SesaMCP, never code here.
 
 ## Commands
 
@@ -50,12 +50,12 @@ Workflows: `publish.yml` pushes `:<branch>` on every branch push and the version
 - `config/sesamcp.yaml`: the server. Spec, toolsets, guides, hints, sign-in (username and password traded at `/api/token/`, or a pasted token checked at `/api/profile/`), instructions. A new POST that deletes belongs in `openapi.destructive`.
 - `config/overlay.yaml`: what Paperless's spec gets wrong, as an OpenAPI Overlay. `test_every_overlay_action_finds_its_target` fails when a refreshed spec no longer has one.
 - `config/paperless-api.openapi.json`: the spec used when the download fails.
-- `tests/kit.py`: the app production serves, with a stand-in for Paperless. `test_tools.py`, `test_sign_in.py`: no network.
+- `tests/kit.py`: the app, built by the `sesamcp` Python package at the image's version (the Go service is held to the same tools), with a stand-in for Paperless. `test_tools.py`, `test_sign_in.py`: no network.
 - `tests/live/`: against the dev stack; `_client.py` has the pinned target. `test_coverage.py`, `test_live_target.py`: guards.
 
 ## Dev fixture
 
-The dev Paperless (`docker-compose.yaml`) is created empty and filled by the one-shot `seed` service running `dev/seed/seed.py` through the REST API: 4 correspondents, 4 document types, 5 tags, 1 custom field, and the 6 text files in `dev/seed/documents/`. The MCP container depends on the seed completing. Credentials `admin` / `paperless-ngx-mcp` are committed dev fixtures; never reuse them.
+The dev Paperless (`docker-compose.yaml`) is created empty and filled by the one-shot `seed` service running `dev/seed/seed.py` (in uv's image, its dependency inline) through the REST API: 4 correspondents, 4 document types, 5 tags, 1 custom field, and the 6 text files in `dev/seed/documents/`. The MCP container depends on the seed completing. Credentials `admin` / `paperless-ngx-mcp` are committed dev fixtures; never reuse them.
 
 ## Diagrams
 

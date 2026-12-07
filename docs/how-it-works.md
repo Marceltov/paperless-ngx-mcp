@@ -15,7 +15,7 @@ The Paperless-ngx MCP server runs as a container sidecar and talks to Paperless 
 
 ## Tools from the OpenAPI spec
 
-At startup the server downloads the spec from `PAPERLESS_URL/api/schema/`, trims it, and generates one tool per remaining operation with `FastMCP.from_openapi`.
+At startup the server downloads the spec from `PAPERLESS_URL/api/schema/`, trims it, and generates one tool per remaining operation with [SesaMCP](https://sesamcp.marceltov.de)'s Go service.
 
 ```mermaid
 sequenceDiagram

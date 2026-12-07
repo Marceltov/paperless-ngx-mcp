@@ -5,7 +5,7 @@ version = "0"
 requires-python = ">=3.12"
 
 [dependency-groups]
-dev = ["sesamcp==0.3.2", "pytest", "pytest-asyncio", "httpx"]
+dev = ["sesamcp==0.6.0", "pytest", "pytest-asyncio", "httpx"]
 
 [tool.uv]
 package = false
