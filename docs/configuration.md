@@ -25,7 +25,7 @@ OpenAPI spec: http://webserver:8000/api/schema/
 - **Paperless still booting.** Connection errors and `5xx` answers are retried for `PAPERLESS_SPEC_WAIT` seconds, which covers both containers starting together.
 - **Download fails.** The server falls back to the snapshot bundled in the image and says so in the log. The tools then describe the Paperless version the image was built against, which may be newer or older than yours. Fix the URL and restart.
 - **After a Paperless update.** Restart the Paperless-ngx MCP server to pick up the new spec; it is read once, at startup.
-- **Another spec, other tools, other texts.** Everything but these variables is in [`config/sesamcp.yaml`](https://github.com/Marceltov/paperless-ngx-mcp/blob/main/config/sesamcp.yaml). Mount your own copy at `/config/sesamcp.yaml`, with the files it names beside it; [Sesamcp's documentation](https://sesamcp.marceltov.de/configuration/) explains every key.
+- **Another spec, other tools, other texts.** Everything but these variables is in [`config/sesamcp.yaml`](https://github.com/Marceltov/paperless-ngx-mcp/blob/main/config/sesamcp.yaml). Mount your own copy at `/config/sesamcp.yaml`, with the files it names beside it; [SesaMCP's documentation](https://sesamcp.marceltov.de/configuration/) explains every key.
 
 The API version is read from the spec too. Paperless writes its version as `2.20.3 (9)`; the number in brackets is sent as `Accept: application/json; version=9`, so responses come in the shapes the spec describes. Without it Paperless answers in its oldest shapes.
 
@@ -45,7 +45,7 @@ Clients that support the MCP authorization spec need only the URL. On first conn
 
 ### From 0.4.x to 0.5.0
 
-0.5.0 is [Sesamcp](https://sesamcp.marceltov.de) 0.3.2 with this repository's config, not the Python server of 0.4.x ([ADR 0006](adr/0006-a-sesamcp-config-without-code.md)).
+0.5.0 is [SesaMCP](https://sesamcp.marceltov.de) 0.3.2 with this repository's config, not the Python server of 0.4.x ([ADR 0006](adr/0006-a-sesamcp-config-without-code.md)).
 
 - **Everyone signs in again.** OAuth tokens now start with `sesamcp_` instead of `pmcp_`, and the store has another salt, so no connector login of 0.4.x is read. Reconnect each connector. A raw API token in the `Authorization` header (`Bearer <token>`) keeps working.
 - **`MCP_BASE_URL` and `MCP_OAUTH_SECRET` are required.** OAuth and raw API tokens are always on; `MCP_AUTH_MODE` is gone.
