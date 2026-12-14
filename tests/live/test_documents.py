@@ -68,7 +68,8 @@ def test_notes_round_trip():
             notes = payload(await c.call_tool(
                 "documents_notes_create", {"id": document_id, "note": "itest note"}
             ))
-            note_id = next(n["id"] for n in notes if n["note"] == "itest note")
+            note_id = next((n["id"] for n in notes if n["note"] == "itest note"), None)
+            assert note_id is not None, notes
             listed = payload(await c.call_tool("documents_notes_list", {"id": document_id}))
             # DELETE takes both IDs: the document in the path, the note in the query.
             left = payload(await c.call_tool(

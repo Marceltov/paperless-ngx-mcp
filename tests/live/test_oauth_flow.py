@@ -10,6 +10,7 @@ import httpx
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
+from tests.discovery import Discovering
 from tests.live._client import MCP_URL, PASSWORD, USERNAME, call, done, payload, rows, run_async
 
 BASE = str(httpx.URL(MCP_URL).copy_with(path="/", query=None)).rstrip("/")
@@ -121,7 +122,7 @@ def test_a_file_sent_to_an_upload_url_becomes_a_document():
         transport = StreamableHttpTransport(
             MCP_URL, headers={"Authorization": f"Bearer {tokens['access_token']}"}
         )
-        async with Client(transport) as c:
+        async with Discovering(Client(transport)) as c:
             made = payload(await c.call_tool("create_upload", {"filename": f"{title}.txt"}))
             put = httpx.put(made["upload_url"], content=b"sent to an upload URL, wombat", timeout=30)
             assert put.is_success, put.text
