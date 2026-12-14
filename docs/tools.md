@@ -2,6 +2,19 @@
 
 Tools are generated from the OpenAPI spec of your Paperless, one per API operation, and named after the spec's operation IDs: `documents_list`, `documents_retrieve`, `tags_create`, `correspondents_partial_update`, and so on. Each tool's description starts with its HTTP method and path, so `PATCH /api/documents/{id}/` tells you (and the model) what it does.
 
+## Discovery
+
+The client doesn't list every tool. It lists four that find and call them, plus the everyday ones by name (ADR 0008):
+
+| Tool | What it does |
+| ---- | ------------ |
+| `search_tools` | Finds tools by words of their names and descriptions, in one toolset or all; each comes with its input schema and the call tool that runs it |
+| `call_read`, `call_write`, `call_destructive` | Call a tool found with `search_tools`; each takes only tools of its kind, so a client still asks before one that destroys |
+
+Also tools of their own: `documents_list`, `documents_retrieve`, `documents_partial_update`, `documents_post_document_create`, `documents_download_retrieve`, `documents_selection_data_create`, `documents_delete`, `bulk_edit`, `bulk_edit_objects`, `search_retrieve`, `tags_list`, `tags_create`, `correspondents_list`, `document_types_list`, `storage_paths_list`, `custom_fields_list`, `tasks_list`, `trash_list`, `trash_create` and `statistics_retrieve`.
+
+So about 25 tools reach the model's context in every conversation, instead of 82. To list every tool instead, set `discovery: false` in your own `/config/sesamcp.yaml`.
+
 ## Toolsets
 
 A toolset is the first path segment after `/api/`: everything under `/api/documents/` is the `documents` toolset. `MCP_TOOLSETS` picks which ones become tools.
@@ -35,7 +48,7 @@ MCP_TOOLSETS=default,mail_accounts,mail_rules,processed_mail
 MCP_TOOLSETS=all
 ```
 
-Setting `MCP_TOOLSETS` replaces the default list unless it contains `default`, which stands for the toolsets above: `default,mail_rules` is the defaults plus `mail_rules`. Every tool takes up room in the model's context, so more is not better: turn on what you use.
+Setting `MCP_TOOLSETS` replaces the default list unless it contains `default`, which stands for the toolsets above: `default,mail_rules` is the defaults plus `mail_rules`. With discovery, a toolset costs no context until it is searched; without it, every tool takes up room, so turn on what you use.
 
 Toolsets decide which tools exist. What a tool may do is still decided by Paperless: a user without permission to delete documents gets Paperless's `403` from `documents_destroy`.
 

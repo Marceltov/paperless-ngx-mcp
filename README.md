@@ -19,7 +19,8 @@ OpenAPI spec your Paperless serves at `/api/schema/` and turns it into tools wit
 [SesaMCP](https://sesamcp.marceltov.de)'s Go service, so they match the version you run: by default the **82 tools**
 for documents and their metadata (`documents_list`, `documents_retrieve`,
 `documents_partial_update`, `tags_create`, `search_retrieve`, …), or all ~140 with
-`MCP_TOOLSETS=all`. It is served over streamable **HTTP**, so any MCP client connects
+`MCP_TOOLSETS=all`. A client sees about 25 of them: `search_tools` and three call tools find and
+run the rest ([discovery](https://paperless-ngx-mcp.marceltov.de/tools/#discovery)). It is served over streamable **HTTP**, so any MCP client connects
 to it by URL, with an API token or an OAuth login.
 
 It is the Paperless counterpart of [trilium-mcp](https://github.com/Marceltov/trilium-mcp)
