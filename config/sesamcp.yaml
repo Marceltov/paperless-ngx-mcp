@@ -20,6 +20,15 @@ openapi:
     share_links, tasks, trash, statistics, bulk_edit_objects]
   # token, generate_auth_token: they mint or replace the person's one API token. totp, social account: how
   # the account logs in. oauth/callback: a browser's redirect. bulk_download: a ZIP nothing here can read.
+  # Discovery (SesaMCP's ADR 0008, this server's ADR 0008): the client lists search_tools, call_read, call_write and
+  # call_destructive instead of every operation, and each call tool takes only operations of its kind, so the client
+  # still asks before a destructive one. `direct` operations are also tools of their own: the everyday document work
+  # the paperless plugin's skills do. Every other operation is found with search_tools.
+  discovery: true
+  direct: [documents_list, documents_retrieve, documents_partial_update, documents_post_document_create,
+    documents_download_retrieve, documents_selection_data_create, documents_delete, bulk_edit, bulk_edit_objects,
+    search_retrieve, tags_list, tags_create, correspondents_list, document_types_list, storage_paths_list,
+    custom_fields_list, tasks_list, trash_list, trash_create, statistics_retrieve]
   never_exposed: [/api/token/, /api/oauth/callback/, /api/profile/generate_auth_token/, /api/profile/totp/,
     /api/profile/disconnect_social_account/, /api/documents/bulk_download/]
   read_only: [documents_selection_data_create, storage_paths_test]
@@ -138,6 +147,7 @@ instructions: |-
   Tools for one Paperless-ngx document archive, acting as the logged-in user.
 
   Working with it:
+  - The everyday tools (documents_list, documents_retrieve, documents_partial_update, bulk_edit, tags_list, …) are tools of their own. Find every other operation (notes, history, suggestions, PDF operations, saved views, share links, …) with search_tools and call it with the call tool it names.
   - Correspondents, document types, tags, storage paths and custom fields are referenced by numeric ID. Look the ID up first (tags_list, correspondents_list, document_types_list with `name__icontains`) and filter with it.
   - An archive holds hundreds to thousands of documents, and every document carries its full OCR text in `content`. Never page through documents_list to find something: filter or search on the server, pass `fields` to leave out `content`, and keep `page_size` small. The `count` in a list result answers "how many" without reading the pages.
   - Read the full text of a document with documents_retrieve, one document at a time, once you know which one you need.
