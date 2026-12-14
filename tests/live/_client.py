@@ -9,6 +9,8 @@ import httpx
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
+from tests.discovery import Discovering
+
 # Pinned to the in-repo throwaway stack (docker-compose.yaml, seeded by
 # dev/seed/seed.py). Deliberately NOT overridable from the environment: these
 # tests create and delete documents, and a developer's shell may well carry
@@ -51,8 +53,8 @@ def token() -> str:
     return _token
 
 
-def client() -> Client:
-    return Client(StreamableHttpTransport(MCP_URL, headers={"Authorization": f"Bearer {token()}"}))
+def client() -> Discovering:
+    return Discovering(Client(StreamableHttpTransport(MCP_URL, headers={"Authorization": f"Bearer {token()}"})))
 
 
 def run_async(coro):

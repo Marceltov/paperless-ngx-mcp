@@ -10,6 +10,8 @@ from sesamcp.app import build_service_app
 from sesamcp.config import Config, load_service_config
 from sesamcp.login import build_hooks
 
+from tests.discovery import Discovering
+
 CONFIG = Path(__file__).parent.parent / "config"
 SPEC = json.loads((CONFIG / "paperless-api.openapi.json").read_text())
 
@@ -32,12 +34,19 @@ def app(tmp_path, paperless=lambda r: httpx2.Response(200, json={}), toolsets=""
 
 
 def client(app):
-    return testing.client(app, "Bearer tok")
+    return Discovering(testing.client(app, "Bearer tok"))
 
 
 async def tools(app):
+    """Every operation by name, listed or found with search_tools."""
     async with client(app) as c:
-        return {t.name: t for t in await c.list_tools()}
+        return await c.all_tools()
+
+
+async def tool_names(app):
+    """Every operation, listed or found with search_tools."""
+    async with client(app) as c:
+        return await c.all_tool_names()
 
 
 def hooks(handler):

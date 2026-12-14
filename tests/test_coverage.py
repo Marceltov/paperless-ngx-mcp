@@ -29,7 +29,7 @@ _UNTESTED = {
 
 def _default_tool_names(toolsets: str = "") -> set[str]:
     with tempfile.TemporaryDirectory() as d:
-        return set(asyncio.run(kit.tools(kit.app(Path(d), toolsets=toolsets))))
+        return set(asyncio.run(kit.tool_names(kit.app(Path(d), toolsets=toolsets))))
 
 
 def _live_sources() -> str:
