@@ -23,15 +23,16 @@ def _payload(result):
 
 class Discovering:
     def __init__(self, client):
+        self._opener = client  # a Client, or a context manager that yields one
         self._client = client
         self._listed = None
 
     async def __aenter__(self):
-        await self._client.__aenter__()
+        self._client = await self._opener.__aenter__()
         return self
 
     async def __aexit__(self, *exc):
-        return await self._client.__aexit__(*exc)
+        return await self._opener.__aexit__(*exc)
 
     def __getattr__(self, name):
         return getattr(self._client, name)
