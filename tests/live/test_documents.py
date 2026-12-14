@@ -65,15 +65,10 @@ def test_notes_round_trip():
     async def go():
         async with client() as c:
             document_id = (await find_document(c, INVOICE))["id"]
-            notes = payload(await c.call_tool(
-                "documents_notes_create", {"id": document_id, "note": "itest note"}
-            ))
-            note_id = next((n["id"] for n in notes if n["note"] == "itest note"), None)
-            if note_id is None:  # debug: what Paperless holds after the create
-                raw = await c.call_tool("documents_notes_create", {"id": document_id, "note": "itest note"})
-                again = payload(await c.call_tool("documents_notes_list", {"id": document_id}))
-                raise AssertionError(f"create={notes!r} raw={raw!r} list={again!r} doc={document_id}")
+            await c.call_tool("documents_notes_create", {"id": document_id, "note": "itest note"})
+            # The create's answer can lag one note behind; the list is current.
             listed = payload(await c.call_tool("documents_notes_list", {"id": document_id}))
+            note_id = max(n["id"] for n in listed if n["note"] == "itest note")
             # DELETE takes both IDs: the document in the path, the note in the query.
             left = payload(await c.call_tool(
                 "documents_notes_destroy", {"id__path": document_id, "id__query": note_id}
